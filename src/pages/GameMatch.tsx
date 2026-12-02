@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { VoiceChat } from "@/components/VoiceChat";
 import { PlayerName } from "@/hooks/usePlayerNames";
 import { Link, useBlocker, useNavigate, useParams } from "react-router-dom";
 import { Chess, Square } from "chess.js";
@@ -271,6 +272,7 @@ const GameMatch = () => {
               {playing && (
                 <Button variant="destructive" className="mt-3 w-full" onClick={() => setConfirmOpen(true)}><Flag /> Quit match</Button>
               )}
+              {playing && me && opponentId && <VoiceChat matchId={m.id} me={me} opponentId={opponentId} />}
               {isPlayer && m.status !== "waiting" && <GameChat room={`match:${m.id}`} title="Match chat" />}
               {hasRulesHelper(m.game_type) && <RulesHelper game={m.game_type} />}
               {m.status !== "active" && m.status !== "waiting" && (

@@ -162,6 +162,13 @@
       "when": 1796198361092,
       "tag": "0022_player_username_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796198757364,
+      "tag": "0023_voice_signals",
+      "breakpoints": true
     }
   ]
 }

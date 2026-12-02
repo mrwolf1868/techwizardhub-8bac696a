@@ -30,3 +30,4 @@
 - The deposit_provider setting (mpesa | mullahc) picks who sends the deposit prompt inside mpesa-stk-push; Mullahc deposits reuse mpesa_transactions and are credited only through confirm_stk_deposit after Mullahc's payment status endpoint says success, so both providers share one idempotent crediting path.
 - Visual identity is Obsidian & Gold tokens in src/index.css with Sora headings, Manrope body and the BrandMark wolf (also public/favicon.svg), so every page inherits the look from tokens rather than per-page colours.
 - Pages other than Home and Login are lazy-loaded with React.lazy in App.tsx and common ones prefetched after start, so the first screen downloads less code.
+- Match voice chat is peer-to-peer WebRTC; offers/answers/ICE go through the voice_signals table (players of an active match may only signal each other, read only their own), never a public broadcast topic.

@@ -869,6 +869,37 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_signals: {
+        Row: {
+          created_at: string
+          from_user: string
+          id: string
+          kind: string
+          match_id: string
+          payload: NonNullable<Json>
+          to_user: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          from_user: string
+          id?: string
+          kind: string
+          match_id: string
+          payload?: NonNullable<Json>
+          to_user: string
+        }
+        Update: {
+          created_at?: string
+          from_user?: string
+          id?: string
+          kind?: string
+          match_id?: string
+          payload?: NonNullable<Json>
+          to_user?: string
+        }
+        Relationships: []
+      }
       wallet_withdrawals: {
         Row: {
           amount: number
