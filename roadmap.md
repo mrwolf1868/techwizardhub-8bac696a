@@ -5,7 +5,7 @@
 - [x] Browser-tab icon from the uploaded crown design.
 - [x] 2% withdrawal fee now covers Mullahc's 2% charge (no longer added to admin wallet).
 - [x] Match by searching a username; usernames shown in lobby, invites, match screen and chat.
-- [ ] Faster section-by-section page loading.
+- [x] Faster loading: each page loads on first visit, popular pages warm up in the background.
 - [ ] Voice chat (microphone) during matches.
 - [ ] DocPlanet service page: document editing, bulk generation with the user's own AI model keys, styles/modes from the uploaded PDFs; free.
 - [ ] More games.
