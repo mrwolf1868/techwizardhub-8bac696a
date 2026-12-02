@@ -176,6 +176,20 @@
       "when": 1796199455313,
       "tag": "0024_add_reversi_gomoku_oware",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796200000221,
+      "tag": "0025_coin_trade_pending_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796200033634,
+      "tag": "0026_coin_open_counts_pending_orders",
+      "breakpoints": true
     }
   ]
 }

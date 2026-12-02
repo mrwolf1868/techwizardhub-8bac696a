@@ -58,3 +58,22 @@ export const marginFor = (lots: number, price: number) => Math.max(1, Math.ceil(
 export const tradePnl = (side: "buy" | "sell", lots: number, entry: number, exit: number) =>
   Math.round((exit - entry) * (side === "buy" ? 1 : -1) * lots * LOT_UNITS);
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+
+/** Pending order types, matching the server. */
+export type OrderType = "market" | "buy_limit" | "sell_limit" | "buy_stop" | "sell_stop";
+export const orderSide = (type: OrderType): "buy" | "sell" | null => (type === "market" ? null : type.startsWith("buy") ? "buy" : "sell");
+/** Same price rules the server applies: limits wait for a better price, stops for a breakout. */
+export const pendingPriceError = (type: OrderType, price: number, bid: number, ask: number): string | null => {
+  if (type === "market") return null;
+  if (!Number.isFinite(price) || price < 20 || price > 500) return "Enter an order price from 20 to 500";
+  if (type === "buy_limit" && price >= ask) return `A Buy Limit price must be below the current Buy price (${ask.toFixed(3)})`;
+  if (type === "buy_stop" && price <= ask) return `A Buy Stop price must be above the current Buy price (${ask.toFixed(3)})`;
+  if (type === "sell_limit" && price <= bid) return `A Sell Limit price must be above the current Sell price (${bid.toFixed(3)})`;
+  if (type === "sell_stop" && price >= bid) return `A Sell Stop price must be below the current Sell price (${bid.toFixed(3)})`;
+  return null;
+};
+/** Balance already excludes held margin, so equity adds it back with the floating result. */
+export const accountSummary = (balance: number, openMargin: number, orderMargin: number, floating: number) => {
+  const equity = balance + openMargin + orderMargin + floating;
+  return { equity, freeMargin: equity - openMargin - orderMargin, marginLevel: openMargin > 0 ? (equity / openMargin) * 100 : null };
+};

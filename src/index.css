@@ -529,3 +529,17 @@
 .art-reversi { display:grid; grid-template-columns:repeat(6,1fr); gap:3px; width:132px; aspect-ratio:1; background:hsl(var(--board-frame)); padding:4px; border-radius:8px; }
 .art-reversi span { border-radius:3px; background:hsl(var(--board-dark)); display:grid; place-items:center; }
 .art-reversi .draught-piece { width:80%; height:80%; }
+
+/* Coin Trade order ticket */
+.order-types { display:flex; flex-wrap:wrap; gap:4px; }
+.order-type { flex:1 1 auto; border:1px solid hsl(var(--border)); background:transparent; color:hsl(var(--muted-foreground)); border-radius:6px; padding:5px 8px; font-size:11px; font-weight:600; white-space:nowrap; }
+.order-type.is-on { background:hsl(var(--primary) / .14); border-color:hsl(var(--primary)); color:hsl(var(--foreground)); }
+.quote-static { border-radius:var(--radius); padding:10px; border:1px solid hsl(var(--border)); font-weight:700; }
+.quote-static small { display:block; font-size:11px; opacity:.8; text-transform:uppercase; letter-spacing:.08em; }
+.quote-static span { font-size:20px; font-variant-numeric:tabular-nums; }
+.quote-static.sell span { color:hsl(var(--bear)); } .quote-static.buy span { color:hsl(var(--bull)); }
+.tick-up .quote-btn span, h1.tick-up { animation:tick-up .6s ease-out; }
+.tick-down .quote-btn span, h1.tick-down { animation:tick-down .6s ease-out; }
+@keyframes tick-up { from { text-shadow:0 0 10px hsl(var(--bull)); } to { text-shadow:none; } }
+@keyframes tick-down { from { text-shadow:0 0 10px hsl(var(--bear)); } to { text-shadow:none; } }
+@media (prefers-reduced-motion: reduce) { .tick-up .quote-btn span, .tick-down .quote-btn span, h1.tick-up, h1.tick-down { animation:none; } }

@@ -303,6 +303,8 @@ export type Database = {
           lots: number
           margin: number
           opened_at: string
+          order_type: string
+          placed_at: string
           pnl: number | null
           side: string
           sl: number | null
@@ -320,6 +322,8 @@ export type Database = {
           lots: number
           margin: number
           opened_at?: string
+          order_type?: string
+          placed_at?: string
           pnl?: number | null
           side: string
           sl?: number | null
@@ -336,6 +340,8 @@ export type Database = {
           lots?: number
           margin?: number
           opened_at?: string
+          order_type?: string
+          placed_at?: string
           pnl?: number | null
           side?: string
           sl?: number | null
@@ -1002,11 +1008,13 @@ export type Database = {
         Args: { _slug: string; _uid: string }
         Returns: number
       }
+      coin_cancel_order: { Args: { _id: string }; Returns: undefined }
       coin_check_positions: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
       coin_close: { Args: { _id: string }; Returns: undefined }
+      coin_close_all: { Args: Record<PropertyKey, never>; Returns: number }
       coin_feed: {
         Args: { _since: string }
         Returns: {
@@ -1023,8 +1031,22 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      coin_fill_pending: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       coin_open: {
         Args: { _lots: number; _side: string; _sl: number; _tp: number }
+        Returns: string
+      }
+      coin_place_order: {
+        Args: {
+          _lots: number
+          _price: number
+          _sl: number
+          _tp: number
+          _type: string
+        }
         Returns: string
       }
       coin_set_levels: {

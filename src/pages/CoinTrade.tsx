@@ -15,14 +15,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserStore } from "@/store/userStore";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import {
-  aggregate, bidAsk, bollinger, ema, FIB_LEVELS, marginFor, rsi, sma, tradePnl, type Candle,
+  accountSummary, aggregate, bidAsk, bollinger, ema, FIB_LEVELS, marginFor, orderSide, pendingPriceError, rsi, sma, tradePnl, type Candle, type OrderType,
 } from "@/lib/chartMath";
 
 type ChartType = "candles" | "hollow" | "bars" | "line" | "area" | "baseline";
 type Tool = "cursor" | "hline" | "trend" | "fib";
 type Anchor = { time: number; price: number };
 type Drawing = { kind: "hline"; price: number } | { kind: "trend" | "fib"; a: Anchor; b: Anchor };
-type Position = { id: string; side: "buy" | "sell"; lots: number; entry: number; margin: number; sl: number | null; tp: number | null; status: string; exit_price: number | null; pnl: number | null; close_reason: string | null; opened_at: string; closed_at: string | null };
+type Position = { id: string; side: "buy" | "sell"; order_type: OrderType; placed_at: string; lots: number; entry: number; margin: number; sl: number | null; tp: number | null; status: string; exit_price: number | null; pnl: number | null; close_reason: string | null; opened_at: string; closed_at: string | null };
 
 const TIMEFRAMES = [["1m", 60], ["5m", 300], ["15m", 900], ["30m", 1800], ["1H", 3600], ["4H", 14400]] as const;
 const TYPES: { id: ChartType; label: string; icon: typeof LineChart }[] = [
@@ -31,6 +31,11 @@ const TYPES: { id: ChartType; label: string; icon: typeof LineChart }[] = [
   { id: "area", label: "Area", icon: TrendingUp }, { id: "baseline", label: "Baseline", icon: Spline },
 ];
 const fx = (n: number | null | undefined, d = 3) => (n == null ? "—" : n.toFixed(d));
+const ORDER_TYPES: { id: OrderType; label: string }[] = [
+  { id: "market", label: "Market" }, { id: "buy_limit", label: "Buy Limit" }, { id: "sell_limit", label: "Sell Limit" },
+  { id: "buy_stop", label: "Buy Stop" }, { id: "sell_stop", label: "Sell Stop" },
+];
+const orderLabel = (t: OrderType) => ORDER_TYPES.find((o) => o.id === t)?.label ?? t;
 
 /** Turn an HSL design token ("211 92% 58%") into a colour the chart canvas understands. */
 const token = (name: string, alpha = 1) => {
@@ -58,7 +63,9 @@ const CoinTrade = () => {
   const [tp, setTp] = useState("");
   const [busy, setBusy] = useState(false);
   const [positions, setPositions] = useState<Position[]>([]);
-  const [tab, setTab] = useState<"open" | "history">("open");
+  const [tab, setTab] = useState<"open" | "orders" | "history">("open");
+  const [orderType, setOrderType] = useState<OrderType>("market");
+  const [orderPrice, setOrderPrice] = useState("");
   const [edit, setEdit] = useState<{ id: string; sl: string; tp: string } | null>(null);
 
   const [box, setBox] = useState<HTMLDivElement | null>(null);
@@ -89,6 +96,8 @@ const CoinTrade = () => {
       const next = data.map((p) => ({ ...p, lots: +p.lots, entry: +p.entry, sl: p.sl == null ? null : +p.sl, tp: p.tp == null ? null : +p.tp, exit_price: p.exit_price == null ? null : +p.exit_price })) as Position[];
       const closedNow = next.filter((p) => p.status === "closed" && prev.some((o) => o.id === p.id && o.status === "open"));
       closedNow.forEach((p) => toast(`${p.side.toUpperCase()} ${p.lots} closed by ${p.close_reason}: ${(p.pnl ?? 0) >= 0 ? "+" : ""}KSh ${p.pnl}`));
+      next.filter((p) => p.status !== "pending" && prev.some((o) => o.id === p.id && o.status === "pending") && p.status !== "cancelled")
+        .forEach((p) => toast.success(`${orderLabel(p.order_type)} ${p.lots.toFixed(2)} filled at ${p.entry.toFixed(3)}`));
       if (closedNow.length) void syncFromSupabase();
       return next;
     });
@@ -106,6 +115,12 @@ const CoinTrade = () => {
   const { bid, ask } = bidAsk(mid);
   const prevClose = candles.length > 1 ? candles[candles.length - 2].close : mid;
   const change = mid && prevClose ? ((mid - prevClose) / prevClose) * 100 : 0;
+  const lastMid = useRef(0);
+  const [tick, setTick] = useState<"up" | "down" | "">("");
+  useEffect(() => {
+    if (lastMid.current && mid !== lastMid.current) setTick(mid > lastMid.current ? "up" : "down");
+    lastMid.current = mid;
+  }, [mid]);
 
   /* ---------- chart setup ---------- */
   useEffect(() => {
@@ -168,6 +183,9 @@ const CoinTrade = () => {
       if (d.kind === "fib") FIB_LEVELS.forEach((lv) => s.createPriceLine({ price: d.b.price + (d.a.price - d.b.price) * lv, color: token("--accent-foreground", 0.7), lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: `${(lv * 100).toFixed(1)}%` }));
     });
 
+    positions.filter((p) => p.status === "pending").forEach((p) => {
+      s.createPriceLine({ price: p.entry, color: token("--warning"), lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${orderLabel(p.order_type).toUpperCase()} ${p.lots}` });
+    });
     positions.filter((p) => p.status === "open").forEach((p) => {
       s.createPriceLine({ price: p.entry, color: p.side === "buy" ? token("--bull") : token("--bear"), lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: `${p.side.toUpperCase()} ${p.lots}` });
       if (p.sl != null) s.createPriceLine({ price: p.sl, color: token("--bear", 0.8), lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "SL" });
@@ -203,10 +221,23 @@ const CoinTrade = () => {
   const lotsOk = Number.isFinite(lotNum) && lotNum >= 0.01 && lotNum <= 5 && Math.round(lotNum * 100) === lotNum * 100;
   const slNum = sl.trim() ? Number.parseFloat(sl) : null;
   const tpNum = tp.trim() ? Number.parseFloat(tp) : null;
-  const needMargin = lotsOk && mid ? marginFor(lotNum, ask) : 0;
+  const pendingSide = orderSide(orderType);
+  const priceNum = Number.parseFloat(orderPrice);
+  const priceErr = orderType === "market" ? null : orderPrice.trim() ? pendingPriceError(orderType, priceNum, bid, ask) : "Enter the order price";
+  const refPrice = orderType === "market" ? null : priceNum;
+  const needMargin = lotsOk && mid ? marginFor(lotNum, refPrice && Number.isFinite(refPrice) ? refPrice : ask) : 0;
+  // Direction for the risk preview: the order type, or for market orders where the stop loss / take profit sit.
+  const riskSide = pendingSide ?? (slNum != null ? (slNum < mid ? "buy" : "sell") : tpNum != null ? (tpNum > mid ? "buy" : "sell") : null);
+  const riskEntry = refPrice && Number.isFinite(refPrice) ? refPrice : riskSide === "buy" ? ask : bid;
+  const atSl = riskSide && lotsOk && slNum != null && Number.isFinite(slNum) ? Math.max(tradePnl(riskSide, lotNum, riskEntry, slNum), -needMargin) : null;
+  const atTp = riskSide && lotsOk && tpNum != null && Number.isFinite(tpNum) ? tradePnl(riskSide, lotNum, riskEntry, tpNum) : null;
   const openTrades = positions.filter((p) => p.status === "open");
+  const pendingOrders = positions.filter((p) => p.status === "pending");
+  const reserved = pendingOrders.reduce((t, p) => t + p.margin, 0);
   const floating = openTrades.reduce((t, p) => t + tradePnl(p.side, p.lots, p.entry, p.side === "buy" ? bid : ask), 0);
   const used = openTrades.reduce((t, p) => t + p.margin, 0);
+  const account = accountSummary(coins, used, reserved, floating);
+  const historyRows = tab === "open" ? openTrades : tab === "orders" ? pendingOrders : positions.filter((p) => p.status === "closed" || p.status === "cancelled");
   const blocked = !userId || isAdmin || locked;
 
   const place = async (side: "buy" | "sell") => {
@@ -218,6 +249,31 @@ const CoinTrade = () => {
     setBusy(false);
     if (error) return toast.error(error.message);
     toast.success(`${side === "buy" ? "Bought" : "Sold"} ${lotNum.toFixed(2)} lot TWC/KSh`);
+    void syncFromSupabase(); void loadPositions();
+  };
+  const placePending = async () => {
+    if (blocked || busy || orderType === "market") return;
+    if (!lotsOk) return toast.error("Lot size must be from 0.01 to 5.00");
+    if (priceErr) return toast.error(priceErr);
+    if ((slNum != null && !Number.isFinite(slNum)) || (tpNum != null && !Number.isFinite(tpNum))) return toast.error("Enter a valid stop loss and take profit");
+    setBusy(true);
+    const { error } = await supabase.rpc("coin_place_order", { _type: orderType, _lots: lotNum, _price: priceNum, _sl: slNum as number, _tp: tpNum as number });
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success(`${orderLabel(orderType)} ${lotNum.toFixed(2)} lot placed at ${priceNum.toFixed(3)}`);
+    setTab("orders");
+    void syncFromSupabase(); void loadPositions();
+  };
+  const cancelOrder = async (id: string) => {
+    const { error } = await supabase.rpc("coin_cancel_order", { _id: id });
+    if (error) return toast.error(error.message);
+    toast.success("Order cancelled. Margin returned.");
+    void syncFromSupabase(); void loadPositions();
+  };
+  const closeAll = async () => {
+    const { data, error } = await supabase.rpc("coin_close_all");
+    if (error) return toast.error(error.message);
+    toast.success(`${data ?? 0} trade${data === 1 ? "" : "s"} closed`);
     void syncFromSupabase(); void loadPositions();
   };
   const close = async (id: string) => {
@@ -245,7 +301,7 @@ const CoinTrade = () => {
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
             <span className="eyebrow">TWC / KSH · Coin vs Kenyan shilling</span>
-            <h1 className="text-2xl font-bold tabular-nums">{fx(mid)} <span className={`text-base ${change >= 0 ? "up" : "down"}`}>{change >= 0 ? "+" : ""}{change.toFixed(2)}%</span></h1>
+            <h1 className={`text-2xl font-bold tabular-nums tick-${tick}`}>{fx(mid)} <span className={`text-base ${change >= 0 ? "up" : "down"}`}>{change >= 0 ? "+" : ""}{change.toFixed(2)}%</span></h1>
           </div>
           <div className="text-right text-xs text-muted-foreground">Market runs 24/7 · prices are the same for every player</div>
         </div>
@@ -278,10 +334,35 @@ const CoinTrade = () => {
           </div>
 
           <aside className="trade-panel space-y-3 p-3">
-            <div className="quote-row">
-              <Button variant="ghost" type="button" className="quote-btn sell" disabled={blocked || busy || !mid} onClick={() => void place("sell")}><small>Sell</small><span>{fx(bid)}</span></Button>
-              <Button variant="ghost" type="button" className="quote-btn buy" disabled={blocked || busy || !mid} onClick={() => void place("buy")}><small>Buy</small><span>{fx(ask)}</span></Button>
+            <div className="order-types" role="tablist" aria-label="Order type">
+              {ORDER_TYPES.map((o) => (
+                <button key={o.id} type="button" role="tab" aria-selected={orderType === o.id} className={`order-type ${orderType === o.id ? "is-on" : ""}`}
+                  onClick={() => { setOrderType(o.id); if (o.id !== "market" && !orderPrice && mid) setOrderPrice(mid.toFixed(3)); }}>{o.label}</button>
+              ))}
             </div>
+            <div className={`quote-row tick-${tick}`}>
+              {orderType === "market" ? (
+                <>
+                  <Button variant="ghost" type="button" className="quote-btn sell" disabled={blocked || busy || !mid} onClick={() => void place("sell")}><small>Sell</small><span>{fx(bid)}</span></Button>
+                  <Button variant="ghost" type="button" className="quote-btn buy" disabled={blocked || busy || !mid} onClick={() => void place("buy")}><small>Buy</small><span>{fx(ask)}</span></Button>
+                </>
+              ) : (
+                <>
+                  <div className="quote-static sell"><small>Sell</small><span>{fx(bid)}</span></div>
+                  <div className="quote-static buy"><small>Buy</small><span>{fx(ask)}</span></div>
+                </>
+              )}
+            </div>
+            {orderType !== "market" && (
+              <div className="trade-field">
+                <label htmlFor="order-price">Order price</label>
+                <Input id="order-price" inputMode="decimal" value={orderPrice} onChange={(e) => setOrderPrice(e.target.value)} className="tabular-nums" />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {orderType === "buy_limit" ? "Buys when the price falls to this level." : orderType === "sell_limit" ? "Sells when the price rises to this level." : orderType === "buy_stop" ? "Buys when the price rises to this level." : "Sells when the price falls to this level."}
+                </p>
+                {orderPrice.trim() && priceErr && <p className="mt-1 text-[11px] text-lose">{priceErr}</p>}
+              </div>
+            )}
             <div className="trade-field">
               <label htmlFor="lots">Volume (lots)</label>
               <div className="flex gap-2">
@@ -299,41 +380,55 @@ const CoinTrade = () => {
               <dt className="text-muted-foreground">Value per 1.000 move</dt><dd className="text-right">KSh {lotsOk ? Math.round(lotNum * 1000).toLocaleString() : "—"}</dd>
               <dt className="text-muted-foreground">Spread</dt><dd className="text-right">{fx(ask - bid)}</dd>
               <dt className="text-muted-foreground">Leverage</dt><dd className="text-right">1:100</dd>
+              {atSl != null && <><dt className="text-muted-foreground">Loss at stop loss</dt><dd className="text-right down">KSh {atSl.toLocaleString()}</dd></>}
+              {atTp != null && <><dt className="text-muted-foreground">Profit at take profit</dt><dd className={`text-right ${atTp >= 0 ? "up" : "down"}`}>{atTp >= 0 ? "+" : ""}KSh {atTp.toLocaleString()}</dd></>}
             </dl>
+            {orderType !== "market" && (
+              <Button className="w-full" disabled={blocked || busy || !mid || !!priceErr || !lotsOk} onClick={() => void placePending()}>
+                Place {orderLabel(orderType)} · {lotsOk ? lotNum.toFixed(2) : "—"} lot
+              </Button>
+            )}
             {isAdmin && <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">The house account can watch the market but cannot trade.</p>}
             {locked && <p className="flex items-center gap-2 rounded-md bg-muted p-2 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" />Coin Trade is temporarily locked. Open trades can still be closed.</p>}
             <div className="grid grid-cols-2 gap-2 border-t border-border pt-3 text-xs tabular-nums">
               <div><div className="text-muted-foreground">Balance</div><strong>KSh {coins.toLocaleString()}</strong></div>
-              <div><div className="text-muted-foreground">Equity</div><strong>KSh {(coins + used + floating).toLocaleString()}</strong></div>
+              <div><div className="text-muted-foreground">Equity</div><strong>KSh {account.equity.toLocaleString()}</strong></div>
               <div><div className="text-muted-foreground">Margin in trades</div><strong>KSh {used.toLocaleString()}</strong></div>
+              <div><div className="text-muted-foreground">Free margin</div><strong>KSh {account.freeMargin.toLocaleString()}</strong></div>
+              <div><div className="text-muted-foreground">Margin level</div><strong>{account.marginLevel == null ? "—" : `${account.marginLevel.toFixed(0)}%`}</strong></div>
               <div><div className="text-muted-foreground">Floating P/L</div><strong className={floating >= 0 ? "up" : "down"}>{floating >= 0 ? "+" : ""}{floating.toLocaleString()}</strong></div>
+              {reserved > 0 && <div className="col-span-2"><div className="text-muted-foreground">Held for waiting orders</div><strong>KSh {reserved.toLocaleString()}</strong></div>}
             </div>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">A trade closes automatically at your stop loss, your take profit, or when its loss reaches the margin held, so you can never lose more than that margin.</p>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">A trade closes automatically at your stop loss, your take profit, or when its loss reaches the margin held, so you can never lose more than that margin. Waiting orders hold their margin until they open or you cancel them.</p>
           </aside>
         </div>
 
         <div className="trade-panel mt-3">
           <div className="trade-toolbar">
             <Button variant="ghost" type="button" className={`tb-btn ${tab === "open" ? "is-on" : ""}`} onClick={() => setTab("open")}>Positions ({openTrades.length})</Button>
+            <Button variant="ghost" type="button" className={`tb-btn ${tab === "orders" ? "is-on" : ""}`} onClick={() => setTab("orders")}>Orders ({pendingOrders.length})</Button>
             <Button variant="ghost" type="button" className={`tb-btn ${tab === "history" ? "is-on" : ""}`} onClick={() => setTab("history")}>History</Button>
+            {tab === "open" && openTrades.length > 1 && <Button variant="outline" size="sm" type="button" className="ml-auto h-7" onClick={() => void closeAll()}>Close all</Button>}
           </div>
           <div className="overflow-x-auto">
             <table className="trade-table">
-              <thead><tr><th>Type</th><th>Volume</th><th>Open price</th><th>S/L</th><th>T/P</th><th>{tab === "open" ? "Current" : "Close price"}</th><th>Margin</th><th>Profit</th><th />{tab === "history" && <th>Reason</th>}</tr></thead>
+              <thead><tr><th>Type</th><th>Volume</th><th>Open price</th><th>S/L</th><th>T/P</th><th>{tab === "history" ? "Close price" : "Current"}</th><th>Margin</th><th>Profit</th><th />{tab === "history" && <th>Reason</th>}</tr></thead>
               <tbody>
-                {(tab === "open" ? openTrades : positions.filter((p) => p.status === "closed")).map((p) => {
-                  const cur = p.status === "open" ? (p.side === "buy" ? bid : ask) : p.exit_price;
+                {historyRows.map((p) => {
+                  const live = p.status === "open" || p.status === "pending";
+                  const cur = live ? (p.side === "buy" ? (p.status === "pending" ? ask : bid) : (p.status === "pending" ? bid : ask)) : p.exit_price;
                   const pnl = p.status === "open" ? tradePnl(p.side, p.lots, p.entry, cur ?? p.entry) : p.pnl ?? 0;
                   const editing = edit?.id === p.id;
                   return (
                     <tr key={p.id}>
-                      <td><span className={`side-tag ${p.side}`}>{p.side}</span></td>
+                      <td><span className={`side-tag ${p.side}`}>{p.order_type === "market" ? p.side : orderLabel(p.order_type)}</span></td>
                       <td>{p.lots.toFixed(2)}</td><td>{fx(p.entry)}</td>
                       <td>{editing ? <Input className="h-7 w-20" value={edit.sl} onChange={(e) => setEdit({ ...edit, sl: e.target.value })} aria-label="Stop loss" /> : fx(p.sl)}</td>
                       <td>{editing ? <Input className="h-7 w-20" value={edit.tp} onChange={(e) => setEdit({ ...edit, tp: e.target.value })} aria-label="Take profit" /> : fx(p.tp)}</td>
                       <td>{fx(cur)}</td><td>{p.margin}</td>
-                      <td className={pnl >= 0 ? "up" : "down"}>{pnl >= 0 ? "+" : ""}{pnl.toLocaleString()}</td>
+                      <td className={p.status === "pending" || p.status === "cancelled" ? "" : pnl >= 0 ? "up" : "down"}>{p.status === "pending" || p.status === "cancelled" ? "—" : `${pnl >= 0 ? "+" : ""}${pnl.toLocaleString()}`}</td>
                       <td className="text-right">
+                        {p.status === "pending" && <Button size="sm" variant="outline" className="h-7" onClick={() => void cancelOrder(p.id)}>Cancel</Button>}
                         {p.status === "open" && (editing ? (
                           <><Button size="sm" variant="outline" className="h-7" onClick={() => void saveLevels()}>Save</Button> <Button size="sm" variant="ghost" className="h-7" onClick={() => setEdit(null)}>Cancel</Button></>
                         ) : (
@@ -346,7 +441,7 @@ const CoinTrade = () => {
                 })}
               </tbody>
             </table>
-            {(tab === "open" ? openTrades.length : positions.length - openTrades.length) === 0 && <p className="p-4 text-center text-xs text-muted-foreground">{tab === "open" ? "No open trades." : "No closed trades yet."}</p>}
+            {historyRows.length === 0 && <p className="p-4 text-center text-xs text-muted-foreground">{tab === "open" ? "No open trades." : tab === "orders" ? "No waiting orders." : "No closed trades yet."}</p>}
           </div>
         </div>
       </section>
