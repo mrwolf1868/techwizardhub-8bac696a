@@ -8,7 +8,7 @@
 - Keep match charging, settlement, withdrawal reservations, and payout completion in protected database functions; clients must never change financial balances or ledgers directly.
 - Charge match entries only when an opponent joins; searches stay free so cancelled or unanswered searches never move money.
 - Payouts run through the mpesa-payout function using the Mullahc payout API with keys from admin-only settings (falling back to secure secrets); it refuses before reserving balance when keys are missing, and only provider-confirmed results (signed webhook re-checked against the status endpoint, or a status poll) mark payouts paid.
-- Withdrawal fees are stored on the withdrawal row and are credited to the admin wallet (plus a house_fee ledger entry) only when the payout succeeds; match fees credit the admin wallet at join, admin withdrawals debit that wallet with no fee, and the house_fee ledger is reporting only, so profit is never withdrawable twice.
+- Withdrawal fees are stored on the withdrawal row and pay Mullahc's 2% transaction charge, so they are never credited to the admin wallet; match fees credit the admin wallet at join, admin withdrawals debit that wallet with no fee, and house_fee ledger entries are reporting only.
 - Rules-helper answers are cached per game and normalized question in a server-only table so repeated questions never call the AI again.
 - wrangler.jsonc is a user-owned Cloudflare deploy config: never edit it.
 - Store match mode, friend codes, and targeted opponents on the match record, while online presence uses one shared Realtime room.

@@ -148,6 +148,13 @@
       "when": 1796188581728,
       "tag": "0020_deposit_provider_setting",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796198107727,
+      "tag": "0021_withdrawal_fee_covers_mullahc",
+      "breakpoints": true
     }
   ]
 }

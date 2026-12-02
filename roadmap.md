@@ -3,7 +3,7 @@
 - [x] Remove the TECHWOLFpro word from the site (logo mark kept).
 - [x] Tell players with a short balance the exact deposit needed (stake + 5% fee) with a Deposit button.
 - [x] Browser-tab icon from the uploaded crown design.
-- [ ] Mullahc transaction fee paid out of the 2% withdrawal fee — waiting on Mullahc's fee per payout.
+- [x] 2% withdrawal fee now covers Mullahc's 2% charge (no longer added to admin wallet).
 - [ ] Match by searching a username; usernames shown to identify accounts.
 - [ ] Faster section-by-section page loading.
 - [ ] Voice chat (microphone) during matches.

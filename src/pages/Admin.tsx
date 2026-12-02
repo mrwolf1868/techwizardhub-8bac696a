@@ -797,7 +797,7 @@ const WithdrawalsPanel = ({
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="bg-gradient-card p-4">
           <h2 className="font-display text-sm font-bold">Withdraw to M-Pesa</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Match fees and 2% withdrawal fees go straight into your wallet. Withdrawing sends money from your wallet to M-Pesa with no fee; a failed payout returns to your wallet.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Match fees go straight into your wallet. The 2% player withdrawal fee pays the Mullahc transaction charge. Withdrawing sends money from your wallet to M-Pesa with no fee; a failed payout returns to your wallet.</p>
           <div className={`payout-setup mt-3 ${payoutReady ? "ready" : ""}`} role="status">
             {payoutReady === null ? "Checking payout setup…" : payoutReady ? "Payouts are ready." : payoutNote || "Payouts are not set up yet. Add your Mullahc keys in Settings; withdrawals are refused until then."}
           </div>
