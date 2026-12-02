@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandMark } from "@/components/BrandMark";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserStore } from "@/store/userStore";
@@ -63,10 +64,18 @@ const Register = () => {
 
   return (
     <div className="auth-shell">
+      <aside className="auth-aside" aria-hidden="true">
+        <BrandMark size={52} />
+        <div>
+          <p className="auth-aside-title">Real opponents. Fair rules. Fast payouts.</p>
+          <p className="auth-aside-copy">Chess, Draughts and more — every match settled the moment it ends.</p>
+        </div>
+        <p className="auth-aside-foot">© {new Date().getFullYear()} TECHWOLFpro</p>
+      </aside>
       <Card className="auth-panel">
         <div className="auth-wordmark">
-          <h1 className="font-display text-2xl font-black">
-            <span className="text-primary">TECHWOLF</span>pro
+          <h1 className="font-display flex items-center gap-3 text-2xl font-bold">
+            <BrandMark size={36} className="auth-mobile-mark" /><span>TECHWOLF<span className="text-primary">pro</span></span>
           </h1>
         </div>
         <h2 className="font-display text-xl font-bold">Create account</h2>

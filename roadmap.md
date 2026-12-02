@@ -8,7 +8,11 @@
 - [x] Automatically submit quiz answers when the timer ends and verify results (24 focused tests pass).
 - [x] Remove credential-bearing README and add redacted repository/history secret checks.
 - [ ] Public repository visibility, branch protection, and exposed-history cleanup — require repository-owner access and credential rotation; deployment checks intentionally refuse exposed history.
-- [ ] Move legacy payment-key rows into Edge Function Secrets — server-only now, but replacing saved provider values requires secure setup; deposit settings preserved.
+- [x] Payment keys saved locked (scrambled) and unlocked only inside payment functions; existing keys locked in place.
+- [x] Admin → Settings: Mullahc keys with Test/Live switch, M-Pesa key replacement, and a Deposit provider switch (M-Pesa ↔ Mullahc).
+- [x] Black-and-gold redesign, new wolf logo and browser-tab icon, two-column sign-in on desktop, emoji removed from payment messages.
+- [ ] Live test of a Mullahc deposit and of the admin key form — needs a signed-in admin session (test sign-in failed).
+- [ ] Remove the GitHub repository description — owner does it on GitHub (no GitHub connection here).
 - [ ] Verify signed-in Home, Games, admin password entry, and live payments — automatic test sign-in failed; needs a preview session and isolated payment test.
 - [ ] Enforce paid service expiration in child apps — parent cannot enforce an external service's access policy; child-service integration is required.
 

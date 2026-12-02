@@ -862,6 +862,87 @@ const WithdrawalsPanel = ({
   );
 };
 
+/* ---------- Deposit provider switch ---------- */
+const DepositProviderCard = ({ current, onSaved }: { current: "mpesa" | "mullahc"; onSaved: () => void }) => {
+  const [provider, setProvider] = useState(current);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setProvider(current), [current]);
+  const choose = async (next: "mpesa" | "mullahc") => {
+    if (next === provider) return;
+    setSaving(true);
+    const { error } = await supabase.from("admin_settings").upsert({ key: "deposit_provider", value: next });
+    setSaving(false);
+    if (error) return toast.error("Could not switch the deposit provider");
+    setProvider(next);
+    toast.success(next === "mullahc" ? "Deposits now use Mullahc" : "Deposits now use M-Pesa");
+    onSaved();
+  };
+  return <Card className="p-5">
+    <h3 className="text-lg font-bold">Deposit provider</h3>
+    <p className="mb-4 mt-1 text-sm text-muted-foreground">Choose who sends the payment prompt when a player deposits. Players see the same screen either way.</p>
+    <div className="flex gap-2">
+      {([["mpesa", "M-Pesa"], ["mullahc", "Mullahc"]] as const).map(([v, label]) =>
+        <Button key={v} disabled={saving} variant={provider === v ? "default" : "outline"} aria-pressed={provider === v} onClick={() => void choose(v)}>{label}</Button>)}
+    </div>
+  </Card>;
+};
+
+/* ---------- Payment keys (saved locked; never shown again) ---------- */
+type KeyStatus = { locked: boolean; mullahc: { publicKey: boolean; secretKey: boolean; env: "sandbox" | "live"; check: string | null }; mpesa: { consumerKey: boolean; consumerSecret: boolean; passkey: boolean } };
+const PaymentKeysCard = ({ initialEnv }: { initialEnv: "sandbox" | "live" }) => {
+  const [status, setStatus] = useState<KeyStatus | null>(null);
+  const [env, setEnv] = useState<"sandbox" | "live">(initialEnv);
+  const [pub, setPub] = useState(""); const [sec, setSec] = useState("");
+  const [ck, setCk] = useState(""); const [cs, setCs] = useState(""); const [pk, setPk] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const call = async (body: Record<string, unknown>, tag: string) => {
+    setBusy(tag);
+    const { data, error } = await supabase.functions.invoke("admin-payment-keys", { body });
+    setBusy(null);
+    if (error || !data?.success) { if (tag !== "status") toast.error(data?.error || "Could not save the keys"); return null; }
+    setStatus(data as KeyStatus); setEnv((data as KeyStatus).mullahc.env);
+    return data as KeyStatus;
+  };
+  useEffect(() => { void call({ action: "status" }, "status"); }, []);
+  const saveMullahc = async () => {
+    const r = await call({ action: "save_mullahc", env, publicKey: pub || undefined, secretKey: sec || undefined }, "mullahc");
+    if (!r) return;
+    setPub(""); setSec("");
+    const msg: Record<string, string> = { accepted: "Mullahc keys saved and accepted", other_mode: `Saved, but these keys belong to ${env === "live" ? "test" : "live"} mode`, swapped: "Saved, but the public and secret keys look swapped", rejected: "Saved, but Mullahc did not accept these keys" };
+    (r.mullahc.check === "accepted" || !r.mullahc.check ? toast.success : toast.error)(msg[r.mullahc.check ?? ""] ?? "Mullahc settings saved");
+  };
+  const saveMpesa = async () => {
+    if (!ck && !cs && !pk) return toast.error("Enter at least one key to replace");
+    const r = await call({ action: "save_mpesa", consumerKey: ck || undefined, consumerSecret: cs || undefined, passkey: pk || undefined }, "mpesa");
+    if (r) { setCk(""); setCs(""); setPk(""); toast.success("M-Pesa keys saved"); }
+  };
+  const saved = (on?: boolean) => <span className={on ? "text-win" : "text-muted-foreground"}>{on ? "Saved" : "Not set"}</span>;
+  const field = (id: string, label: string, value: string, set: (v: string) => void, on?: boolean) => <div className="mb-3">
+    <div className="flex items-center justify-between text-sm"><label htmlFor={id} className="text-muted-foreground">{label}</label>{saved(on)}</div>
+    <Input id={id} type="password" autoComplete="off" value={value} onChange={e => set(e.target.value)} placeholder={on ? "Leave blank to keep the saved key" : "Paste key"} className="mt-1.5" />
+  </div>;
+  return <>
+    <Card className="p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div><h3 className="text-lg font-bold">Mullahc keys</h3><p className="mt-1 text-sm text-muted-foreground">Used for Mullahc deposits and all withdrawals. Keys are saved locked and are never shown again.</p></div>
+        {status && <span className="shrink-0 rounded border border-border px-2 py-1 text-xs text-muted-foreground">{status.locked ? "Locked" : "Locking…"}</span>}
+      </div>
+      <div className="my-4 flex gap-2">{(["sandbox", "live"] as const).map(e => <Button key={e} variant={env === e ? "default" : "outline"} aria-pressed={env === e} onClick={() => setEnv(e)}>{e === "live" ? "Live" : "Test"}</Button>)}</div>
+      {field("mullahc-public", "Public key", pub, setPub, status?.mullahc.publicKey)}
+      {field("mullahc-secret", "Secret key", sec, setSec, status?.mullahc.secretKey)}
+      <Button disabled={busy !== null} onClick={() => void saveMullahc()}>{busy === "mullahc" ? "Saving…" : "Save Mullahc settings"}</Button>
+    </Card>
+    <Card className="p-5">
+      <h3 className="text-lg font-bold">M-Pesa keys</h3>
+      <p className="mb-4 mt-1 text-sm text-muted-foreground">Only fill a field to replace that key.</p>
+      {field("mpesa-ck", "Consumer key", ck, setCk, status?.mpesa.consumerKey)}
+      {field("mpesa-cs", "Consumer secret", cs, setCs, status?.mpesa.consumerSecret)}
+      {field("mpesa-pk", "Passkey", pk, setPk, status?.mpesa.passkey)}
+      <Button disabled={busy !== null} onClick={() => void saveMpesa()}>{busy === "mpesa" ? "Saving…" : "Save M-Pesa keys"}</Button>
+    </Card>
+  </>;
+};
+
 /* ---------- Non-secret payment configuration ---------- */
 const SettingsPanel = ({ settings, onSaved }: { settings: Record<string, unknown>; onSaved: () => void }) => {
   const [status, setStatus] = useState<Record<string, boolean>>({});
@@ -891,6 +972,8 @@ const SettingsPanel = ({ settings, onSaved }: { settings: Record<string, unknown
           <span>{label}</span><span className="text-muted-foreground">{status[key] ? "Configured" : "Not configured"}</span>
         </div>)}
     </Card>
+    <DepositProviderCard current={settings.deposit_provider === "mullahc" ? "mullahc" : "mpesa"} onSaved={onSaved} />
+    <PaymentKeysCard initialEnv={settings.mullahc_env === "sandbox" ? "sandbox" : "live"} />
     <Card className="p-5">
       <h3 className="mb-4 text-lg font-bold">M-Pesa deposits</h3>
       <div className="mb-4 flex gap-2">{["sandbox", "production"].map(e => <Button key={e} variant={env === e ? "default" : "outline"} aria-pressed={env === e} onClick={() => setEnv(e)}>{e === "production" ? "Production" : "Sandbox"}</Button>)}</div>

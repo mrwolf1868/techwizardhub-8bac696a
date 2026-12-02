@@ -1,3 +1,4 @@
+import { readSettings } from "./keyVault.ts";
 // Payment credentials are read exclusively by server functions; never returned to browsers.
 export async function loadStkConfig(admin: any) {
     // Load credentials from admin_settings (env as fallback)
@@ -12,21 +13,7 @@ export async function loadStkConfig(admin: any) {
       Deno.env.get("MPESA_ENV") === "production" ? "production" : "sandbox";
 
     try {
-      const { data: rows } = await admin
-        .from("admin_settings")
-        .select("key, value")
-        .in("key", [
-          "mpesa_shortcode",
-          "mpesa_till",
-          "mpesa_consumer_key",
-          "mpesa_consumer_secret",
-          "mpesa_passkey",
-          "mpesa_env",
-        ]);
-      const map: Record<string, string> = {};
-      (rows || []).forEach((r: { key: string; value: unknown }) => {
-        map[r.key] = typeof r.value === "string" ? r.value : String(r.value ?? "");
-      });
+      const map = await readSettings(admin, ["mpesa_shortcode", "mpesa_till", "mpesa_consumer_key", "mpesa_consumer_secret", "mpesa_passkey", "mpesa_env"]);
       if (map.mpesa_shortcode && /^\d{4,10}$/.test(map.mpesa_shortcode)) shortcode = map.mpesa_shortcode;
       if (map.mpesa_till && /^\d{4,10}$/.test(map.mpesa_till)) tillNumber = map.mpesa_till;
       if (map.mpesa_consumer_key) consumerKey = map.mpesa_consumer_key;

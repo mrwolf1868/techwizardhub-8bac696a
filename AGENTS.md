@@ -26,3 +26,6 @@
 - Bundle this project's CDN artwork into production output using assetBundle.ts so external static hosts can serve unchanged asset-pointer URLs without the CDN proxy.
 
 - Coin Trade prices are generated server-side by coin_sync, which catches up missed time in capped batches on each feed call and keeps numbers rounded; the chart only renders coin_feed candles, so the market is identical for everyone and never depends on player positions.
+- Payment keys in admin_settings are stored AES-GCM locked ("enc:v1:") via supabase/functions/_shared/keyVault.ts with the PAYMENT_KEYS_ENCRYPTION_KEY secret; only server functions unlock them, the admin form only writes new values and reports Saved/Not set, so a database leak never exposes usable keys.
+- The deposit_provider setting (mpesa | mullahc) picks who sends the deposit prompt inside mpesa-stk-push; Mullahc deposits reuse mpesa_transactions and are credited only through confirm_stk_deposit after Mullahc's payment status endpoint says success, so both providers share one idempotent crediting path.
+- Visual identity is Obsidian & Gold tokens in src/index.css with Sora headings, Manrope body and the BrandMark wolf (also public/favicon.svg), so every page inherits the look from tokens rather than per-page colours.

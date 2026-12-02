@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { checkPayout, loadMullahcConfig, parsePayoutTransactionId, verifySignature } from "../_shared/mullahcPayout.ts";
+import { checkPayment, checkPayout, loadMullahcConfig, parsePayoutTransactionId, verifySignature } from "../_shared/mullahcPayout.ts";
 
 const ok = () => new Response(JSON.stringify({ received: true }), { headers: { "Content-Type": "application/json" } });
 
@@ -14,6 +14,19 @@ Deno.serve(async (req) => {
   try {
     const body = JSON.parse(raw);
     const event = String(body?.event ?? "");
+    if (event.startsWith("payment.")) {
+      const ref = String(body?.data?.reference ?? "");
+      if (!ref) return ok();
+      // Confirm with the status endpoint before crediting anything.
+      const paid = await checkPayment(cfg, ref);
+      if (!paid || paid.state === "pending") return ok();
+      const { data: tx } = await admin.from("mpesa_transactions").select("amount,status").eq("checkout_request_id", ref).maybeSingle();
+      if (!tx || tx.status !== "pending") return ok();
+      const success = paid.state === "success" && paid.amount >= tx.amount;
+      const { data, error } = await admin.rpc("confirm_stk_deposit", { _checkout: ref, _success: success, _receipt: ref, _description: success ? "Payment confirmed by Mullahc" : (paid.failure ?? "Payment failed") });
+      console.log("Mullahc deposit webhook", event, ref, paid.state, data, error?.message);
+      return ok();
+    }
     if (!event.startsWith("payout.")) return ok();
     const reference = String(body?.data?.reference ?? "");
     if (!reference) return ok();

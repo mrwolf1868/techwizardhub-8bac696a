@@ -8,6 +8,7 @@ import { MessagesInbox } from "./MessagesInbox";
 import { MatchInvites } from "./MatchInvites";
 import { PendingMatchBar } from "./PendingMatchBar";
 import { useAppSettings } from "@/hooks/useAppSettings";
+import { BrandMark } from "./BrandMark";
 
 const nav = [
   { to: "/", title: "Home", icon: Home },
@@ -75,7 +76,7 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
       <MatchInvites />
       <header className="topbar">
         <Button variant="ghost" className="brand-button" onClick={() => navigate("/")}>
-          <span><strong>TECHWOLFpro</strong><small>PLAY • COMPETE • WIN</small></span>
+          <BrandMark size={34} /><span><strong>TECHWOLF<em className="brand-pro">pro</em></strong><small>PLAY • COMPETE • WIN</small></span>
         </Button>
         <div className="flex items-center gap-2 sm:gap-3">
           <Button variant="ghost" className="header-wallet" onClick={() => navigate("/buy")}>

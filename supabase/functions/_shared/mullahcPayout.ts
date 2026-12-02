@@ -1,18 +1,14 @@
 // deno-lint-ignore-file no-explicit-any
 export type MullahcConfig = { env: "sandbox" | "live"; publicKey: string; secretKey: string };
 
+import { readSettings } from "./keyVault.ts";
+
 const BASES = { live: "https://mullahc.com/api/merchant", sandbox: "https://mullahc.com/api/merchant/sandbox" };
 
 /** Reads Mullahc payout keys from admin-only settings, falling back to secure secrets. Null when any key is missing. */
 export async function loadMullahcConfig(admin: any): Promise<MullahcConfig | null> {
-  const s: Record<string, string> = {};
-  try {
-    const { data } = await admin.from("admin_settings").select("key,value").like("key", "mullahc_%");
-    for (const row of data ?? []) {
-      const v = typeof row.value === "string" ? row.value : String(row.value ?? "");
-      if (v) s[row.key] = v.trim();
-    }
-  } catch (_) { /* fall back to secrets */ }
+  let s: Record<string, string> = {};
+  try { s = await readSettings(admin, ["mullahc_env", "mullahc_public_key", "mullahc_secret_key"]); } catch (_) { /* fall back to secrets */ }
   const publicKey = s.mullahc_public_key || Deno.env.get("MULLAHC_PUBLIC_KEY") || "";
   const secretKey = s.mullahc_secret_key || Deno.env.get("MULLAHC_SECRET_KEY") || "";
   const envRaw = s.mullahc_env || Deno.env.get("MULLAHC_ENV") || (secretKey.startsWith("sbx_") || publicKey.startsWith("sbx_") ? "sandbox" : "live");
@@ -119,4 +115,43 @@ export async function verifySignature(secret: string, timestamp: string, raw: st
   let diff = 0;
   for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
   return diff === 0;
+}
+
+/** Sends a Mullahc payment prompt to the player's phone (direct charge). */
+export async function startDirectCharge(cfg: MullahcConfig, p: { transactionId: string; phone: string; amount: number; description: string }) {
+  const t = await getToken(cfg);
+  if (!t.ok) return { ok: false as const, error: t.error };
+  let resp: Response;
+  try {
+    resp = await fetch(`${BASES[cfg.env]}/direct-charge`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        amount: String(p.amount), currency: "KES", transaction_id: p.transactionId,
+        phone: p.phone.startsWith("+") ? p.phone : `+${p.phone}`,
+        description: p.description.slice(0, 100),
+        ipn_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mullahc-webhook`,
+      }),
+    });
+  } catch (_) { return { ok: false as const, error: "The payment service could not be reached" }; }
+  const data = await resp.json().catch(() => ({}));
+  console.log("Mullahc direct charge response", resp.status);
+  if (!resp.ok || data.status !== "success") return { ok: false as const, error: errMsg(data, "The payment prompt could not be sent") };
+  const d = data.data ?? data;
+  const reference = String(d.reference ?? data.reference ?? "");
+  if (!reference) return { ok: false as const, error: "The payment prompt could not be sent" };
+  return { ok: true as const, reference };
+}
+
+/** Confirms a deposit with Mullahc's payment status endpoint. */
+export async function checkPayment(cfg: MullahcConfig, reference: string) {
+  const t = await getToken(cfg);
+  if (!t.ok) return null;
+  const resp = await fetch(`${BASES[cfg.env]}/payment/${encodeURIComponent(reference)}`, {
+    headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" },
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || data.status !== "success") return null;
+  const d = data.data ?? data;
+  return { state: normState(d.status), amount: Number(d.amount), transactionId: String(d.transaction_id ?? ""), failure: d.failure_reason ? String(d.failure_reason) : null };
 }

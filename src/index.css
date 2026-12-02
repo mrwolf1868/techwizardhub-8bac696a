@@ -6,20 +6,20 @@
 
 @layer base {
   :root {
-    --background: 220 14% 7%; --foreground: 0 0% 96%;
-    --card: 220 12% 10%; --card-foreground: 0 0% 96%;
-    --popover: 220 12% 10%; --popover-foreground: 0 0% 96%;
-    --primary: 165 52% 42%; --primary-foreground: 0 0% 100%; --primary-glow: 165 42% 52%;
-    --secondary: 220 10% 16%; --secondary-foreground: 0 0% 92%;
-    --muted: 220 9% 15%; --muted-foreground: 220 5% 68%;
-    --accent: 165 24% 20%; --accent-foreground: 160 44% 84%;
-    --destructive: 0 68% 56%; --destructive-foreground: 0 0% 100%;
-    --border: 220 9% 23%; --input: 220 8% 25%; --ring: 165 52% 42%;
-    --radius: .5rem; --success: 152 47% 49%; --warning: 40 76% 61%;
-    --brand-pink: 37 71% 56%; --overlay: 220 14% 7%;
-    --coin: 42 76% 61%; --coin-foreground: 220 14% 7%;
-    --win: 152 47% 49%; --lose: 0 68% 56%;
-    --bull: 211 92% 58%; --bear: 0 74% 57%; --chart-bg: 220 14% 8%; --chart-grid: 220 9% 15%; --chart-text: 220 5% 62%;
+    --background: 240 7% 5%; --foreground: 40 20% 95%;
+    --card: 240 6% 8.5%; --card-foreground: 40 20% 95%;
+    --popover: 240 6% 9%; --popover-foreground: 40 20% 95%;
+    --primary: 42 64% 53%; --primary-foreground: 240 10% 6%; --primary-glow: 42 72% 64%;
+    --secondary: 240 5% 13%; --secondary-foreground: 40 15% 90%;
+    --muted: 240 5% 12%; --muted-foreground: 240 4% 63%;
+    --accent: 42 28% 15%; --accent-foreground: 42 70% 78%;
+    --destructive: 0 66% 55%; --destructive-foreground: 0 0% 100%;
+    --border: 240 5% 17%; --input: 240 5% 19%; --ring: 42 64% 53%;
+    --radius: .625rem; --success: 155 55% 44%; --warning: 38 85% 58%;
+    --brand-pink: 42 64% 53%; --overlay: 240 7% 5%;
+    --coin: 42 64% 58%; --coin-foreground: 240 10% 6%;
+    --win: 155 55% 44%; --lose: 0 66% 55%;
+    --bull: 211 92% 58%; --bear: 0 74% 57%; --chart-bg: 240 7% 6%; --chart-grid: 240 5% 13%; --chart-text: 240 4% 60%;
     --board-light: 34 42% 70%; --board-dark: 25 34% 42%; --piece-light: 46 92% 91%; --piece-light-edge: 38 40% 70%; --piece-dark: 0 0% 0%; --piece-outline: 0 0% 0%; --board-frame: 25 30% 22%;
     --board-selection: 48 100% 60%; --board-target: 48 100% 45%;
     --piece-shadow: 0 2px 3px hsl(var(--background) / .45);
@@ -35,11 +35,12 @@
     --shadow-magenta: 0 0 22px hsl(var(--brand-pink) / .16);
     --shadow-card: 0 10px 30px -14px hsl(var(--background) / .72);
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    --sidebar-background: 220 12% 9%; --sidebar-foreground: 0 0% 96%; --sidebar-primary: 165 52% 42%; --sidebar-primary-foreground: 0 0% 100%; --sidebar-accent: 165 24% 20%; --sidebar-accent-foreground: 160 44% 84%; --sidebar-border: 220 9% 23%; --sidebar-ring: 165 52% 42%;
+    --sidebar-background: 240 6% 7%; --sidebar-foreground: 40 20% 95%; --sidebar-primary: 42 64% 53%; --sidebar-primary-foreground: 240 10% 6%; --sidebar-accent: 42 28% 15%; --sidebar-accent-foreground: 42 70% 78%; --sidebar-border: 240 5% 17%; --sidebar-ring: 42 64% 53%;
   }
   :root { color-scheme: dark; }
   * { @apply border-border; letter-spacing: 0; }
-  body { @apply bg-background text-foreground; margin: 0; font-family: 'Trebuchet MS', Arial, sans-serif; }
+  body { @apply bg-background text-foreground; margin: 0; font-family: 'Manrope', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, .font-display { font-family: 'Sora', system-ui, sans-serif; letter-spacing: -0.01em; }
   .techwolf-app h1 { font-size: 32px; font-weight: 700; margin-bottom: 24px; }
   .techwolf-app h2 { font-size: 24px; font-weight: 700; margin-bottom: 12px; }
   .techwolf-app h3 { font-size: 19px; font-weight: 700; }
@@ -455,3 +456,26 @@
 .promotion-fallback h2 { font-size:30px; }
 .promotion-fallback .game-art { width:50%; height:100%; background:transparent; }
 @media(max-width:699px) { .promotion { aspect-ratio:1.7; } .promotion-fallback { padding:16px; } .promotion-fallback h2 { font-size:24px; } .header-wallet { padding:4px 8px; } .auth-wordmark { font-size:26px; } .promotion-copy { left:16px; max-width:60%; } .promotion-copy h1 { font-size:24px; } .promotion-copy .eyebrow { font-size:9px; } .promotion-copy p { font-size:12px; margin-bottom:12px; } }
+
+/* ---- Obsidian & Gold finish ---- */
+.topbar { background:hsl(var(--background) / .92); border-bottom-color:hsl(var(--border)); }
+.brand-button strong { font-family:'Sora', system-ui, sans-serif; font-weight:700; letter-spacing:.02em; }
+.brand-pro { font-style:normal; color:hsl(var(--primary)); font-weight:600; margin-left:1px; }
+.eyebrow { letter-spacing:.14em; text-transform:uppercase; color:hsl(var(--primary)); }
+.game-tile, .promotion, .stats-band > div { border-radius:var(--radius); }
+.game-tile { border-color:hsl(var(--border)); transition:border-color .2s ease, transform .2s ease; }
+.game-tile:hover { border-color:hsl(var(--primary) / .55); }
+.stats-band > div { border-left-color:hsl(var(--primary) / .5); }
+.stats-band strong { font-family:'Sora', system-ui, sans-serif; }
+.player-avatar { background:hsl(var(--primary)); color:hsl(var(--primary-foreground)); font-weight:700; }
+.header-wallet strong { font-variant-numeric:tabular-nums; }
+.auth-aside { display:none; }
+@media(min-width:1024px) {
+  .auth-shell { grid-template-columns:minmax(0,1fr) 520px; place-items:stretch; padding:0; }
+  .auth-shell > .auth-panel { align-self:center; justify-self:center; padding:48px 40px; }
+  .auth-aside { display:flex; flex-direction:column; justify-content:space-between; padding:56px; border-right:1px solid hsl(var(--border)); background:linear-gradient(160deg, hsl(var(--card)) 0%, hsl(var(--background)) 70%); }
+  .auth-aside-title { font-family:'Sora', system-ui, sans-serif; font-size:40px; line-height:1.15; font-weight:700; max-width:520px; }
+  .auth-aside-copy { margin-top:16px; color:hsl(var(--muted-foreground)); max-width:440px; }
+  .auth-aside-foot { font-size:12px; color:hsl(var(--muted-foreground)); }
+  .auth-mobile-mark { display:none; }
+}

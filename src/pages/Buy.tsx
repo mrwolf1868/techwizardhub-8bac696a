@@ -87,7 +87,7 @@ const Buy = () => {
     if (!normalized) return toast.error("Enter a valid Safaricom number");
 
     setLoading(true);
-    setStatusMsg("Sending STK push...");
+    setStatusMsg("Sending payment prompt…");
 
     const { data, error } = await supabase.functions.invoke("mpesa-stk-push", {
       body: { phone: normalized, amount: parsed.data.amount },
@@ -96,11 +96,12 @@ const Buy = () => {
     if (error || !data?.success) {
       setLoading(false);
       setStatusMsg(null);
-      return toast.error(data?.error || error?.message || "Failed to send STK push");
+      return toast.error(data?.error || error?.message || "Could not send the payment prompt");
     }
 
     const checkoutId: string = data.checkoutRequestId;
-    toast.info(`📲 STK push sent to +${normalized}. Approve on your phone...`);
+    const viaMullahc = data.provider === "mullahc";
+    toast.info(`Payment prompt sent to +${normalized}. Enter your M-Pesa PIN to approve.`);
     setStatusMsg("Waiting for you to approve on your phone...");
 
     // Poll the transaction row until status changes (or timeout ~90s)
@@ -108,6 +109,7 @@ const Buy = () => {
     const maxAttempts = 45; // 45 * 2s = 90s
     pollRef.current = window.setInterval(async () => {
       attempts++;
+      if (viaMullahc && attempts % 5 === 0) await supabase.functions.invoke("mpesa-stk-push", { body: { check: checkoutId } });
       const { data: row } = await supabase
         .from("mpesa_transactions")
         .select("status, amount, mpesa_receipt, result_desc")
@@ -123,7 +125,7 @@ const Buy = () => {
           // Coins are credited server-side by the M-Pesa callback. Just refresh.
           await syncFromSupabase();
           setStatusMsg(null);
-          toast.success(`✅ Payment confirmed — ${row.amount} coins added`);
+          toast.success(`Payment confirmed — KSh ${row.amount} added to your balance`);
         } else {
           setStatusMsg(null);
           toast.error(row.result_desc || "Payment failed or cancelled");
@@ -256,7 +258,7 @@ const Buy = () => {
           disabled={loading}
           className="mt-4 w-full bg-gradient-coin font-display font-black text-coin-foreground shadow-coin hover:opacity-90"
         >
-          {loading ? "Waiting for confirmation..." : `📲 Pay ${amount} KES via M-Pesa`}
+          {loading ? "Waiting for confirmation..." : `Pay KSh ${amount} with M-Pesa`}
         </Button>
 
         {statusMsg && (
