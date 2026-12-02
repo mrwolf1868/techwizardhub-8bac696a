@@ -1,4 +1,16 @@
 # Requested changes
+## Dec 2 request (do one by one)
+- [x] Remove the TECHWOLFpro word from the site (logo mark kept).
+- [x] Tell players with a short balance the exact deposit needed (stake + 5% fee) with a Deposit button.
+- [x] Browser-tab icon from the uploaded crown design.
+- [ ] Mullahc transaction fee paid out of the 2% withdrawal fee — waiting on Mullahc's fee per payout.
+- [ ] Match by searching a username; usernames shown to identify accounts.
+- [ ] Faster section-by-section page loading.
+- [ ] Voice chat (microphone) during matches.
+- [ ] DocPlanet service page: document editing, bulk generation with the user's own AI model keys, styles/modes from the uploaded PDFs; free.
+- [ ] More games.
+- [ ] Coin Trade closer to real trading.
+- [ ] Large set of extra admin features.
 ## Premium redesign and security
 - [x] Remove rocket badges, refresh screen styling, and repair missing catalog/banner media.
 - [x] Restrict data access, remove frontend credential reads, secure admin entry, and retain server-only STK payments.

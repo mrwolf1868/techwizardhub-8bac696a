@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserStore } from "@/store/userStore";
-import { entryCost, entryFee } from "@/lib/matchFees";
+import { entryCost, entryFee, topUpNeeded } from "@/lib/matchFees";
 import { toast } from "sonner";
 
 type MatchMode = "open" | "friend" | "challenge";
@@ -39,7 +39,15 @@ const createFriendCode = () => {
 const Lobby = ({ game }: { game: GameId }) => {
   const nav = useNavigate();
   const info = GAMES.find((item) => item.id === game);
-  const { syncFromSupabase, userId: me } = useUserStore();
+  const { syncFromSupabase, userId: me, coins } = useUserStore();
+  const needsTopUp = (matchStake: number) => {
+    const short = topUpNeeded(coins, matchStake);
+    if (short <= 0) return false;
+    toast.error(`You need KSh ${entryCost(matchStake)} (stake + 5% fee) but have KSh ${coins}. Deposit at least KSh ${short} to play.`, {
+      action: { label: `Deposit KSh ${short}`, onClick: () => nav(`/buy?amount=${short}`) },
+    });
+    return true;
+  };
   const [matches, setMatches] = useState<M[]>([]);
   const [matchesLoaded, setMatchesLoaded] = useState(false);
   const [onlinePlayers, setOnlinePlayers] = useState<string[]>([]);
@@ -106,6 +114,7 @@ const Lobby = ({ game }: { game: GameId }) => {
     if (locked) return toast.error("This game is temporarily locked");
     if (amount < stakeLimits.min || amount > stakeLimits.max) return toast.error(`Enter a stake from KSh ${stakeLimits.min} to KSh ${stakeLimits.max.toLocaleString()}`);
     if (matchMode === "challenge" && !opponentId) return toast.error("Choose an online player first");
+    if (needsTopUp(amount)) return;
 
     const code = matchMode === "friend" ? createFriendCode() : null;
     const state = initialGameState(game);
@@ -131,6 +140,7 @@ const Lobby = ({ game }: { game: GameId }) => {
 
   const join = async (match: M) => {
     if (match.creator_id === me) return nav(`/games/match/${match.id}`);
+    if (needsTopUp(match.stake)) return;
     setBusy(true);
     const { error } = await supabase.rpc("game_join_match", { _id: match.id });
     setBusy(false);

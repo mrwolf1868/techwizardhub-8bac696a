@@ -200,7 +200,7 @@ const Admin = () => {
   if (!userId) return <Navigate to="/login" replace />;
   if (!isAdmin) return <Navigate to="/" replace />;
   if (!verified) return <div className="auth-shell"><section className="auth-panel">
-    <div className="auth-wordmark"><span className="text-primary">TECHWOLF</span>pro</div>
+    <div className="auth-wordmark">Admin</div>
     <h1 className="mb-6 text-2xl font-bold">Admin access</h1>
     <form onSubmit={async (event) => {
       event.preventDefault(); if (verifyBusy) return;
@@ -253,7 +253,7 @@ const Admin = () => {
           </div>
           <div>
             <div className="font-display text-sm font-black">Admin</div>
-            <div className="text-[10px] text-muted-foreground">TECHWOLFpro</div>
+            <div className="text-[10px] text-muted-foreground">Control panel</div>
           </div>
         </div>
         <nav className="flex flex-col gap-1 p-2">
@@ -1299,7 +1299,7 @@ const PricingPanel = () => {
           {editing ? "Edit price" : "Add service price"}
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          Centralized price list used by all mini services via TECHWOLF254_API.
+          Centralized price list used by all mini services.
         </p>
         <div className="mt-3 grid gap-2">
           <div>
@@ -1567,7 +1567,7 @@ const MessagesPanel = ({ profiles }: { profiles: Profile[] }) => {
     if (mode === "individual" && !recipient) return toast.error("Select a recipient");
     setSending(true);
     const { error } = await supabase.from("messages").insert({
-      sender_label: "TECHWOLFpro",
+      sender_label: "Support",
       title: title.trim() || null,
       body: body.trim(),
       recipient_id: mode === "broadcast" ? null : recipient,
@@ -1599,7 +1599,7 @@ const MessagesPanel = ({ profiles }: { profiles: Profile[] }) => {
           </div>
           <div>
             <h2 className="font-display text-sm font-black">Compose message</h2>
-            <p className="text-[10px] text-muted-foreground">Sent as TECHWOLFpro</p>
+            <p className="text-[10px] text-muted-foreground">Sent as Support</p>
           </div>
         </div>
 

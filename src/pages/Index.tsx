@@ -25,13 +25,13 @@ const Index = () => {
 
   return (
     <AppLayout>
-      <section className="promotion" aria-label="TECHWOLFpro promotions">
+      <section className="promotion" aria-label="Promotions">
         {slides.map((asset, i) => (
           <div key={asset.asset_id} className={slide === i ? "promotion-slide is-active" : "promotion-slide"}>
             <AssetImage src={asset.url} alt={slideAlt[i]} className="h-full w-full object-cover" fallback={<div className="promotion-fallback"><GameArt game={GAMES[i % 2]} /></div>} />
           </div>
         ))}
-        <div className="promotion-copy"><span className="eyebrow">THE PLAYERS' CLUB</span><h1>TECHWOLFpro</h1><p>{slide === 0 ? "Draft" : "Chess"} · Head-to-head</p><Button onClick={() => navigate(slide === 0 ? "/games/draughts" : "/games/chess")}>Enter match</Button></div>
+        <div className="promotion-copy"><span className="eyebrow">THE PLAYERS' CLUB</span><h1>Head-to-head</h1><p>{slide === 0 ? "Draft" : "Chess"} · Head-to-head</p><Button onClick={() => navigate(slide === 0 ? "/games/draughts" : "/games/chess")}>Enter match</Button></div>
         <div className="slide-dots">
           {slides.map((_, i) => (
             <Button key={i} variant="ghost" size="icon" aria-label={`Show promotion ${i + 1}`} aria-pressed={slide === i}

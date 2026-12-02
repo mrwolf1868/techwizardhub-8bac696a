@@ -244,7 +244,7 @@ const CoinTrade = () => {
       <section className="page-section">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <span className="eyebrow">TWC / KSH · TECHWOLF coin vs Kenyan shilling</span>
+            <span className="eyebrow">TWC / KSH · Coin vs Kenyan shilling</span>
             <h1 className="text-2xl font-bold tabular-nums">{fx(mid)} <span className={`text-base ${change >= 0 ? "up" : "down"}`}>{change >= 0 ? "+" : ""}{change.toFixed(2)}%</span></h1>
           </div>
           <div className="text-right text-xs text-muted-foreground">Market runs 24/7 · prices are the same for every player</div>

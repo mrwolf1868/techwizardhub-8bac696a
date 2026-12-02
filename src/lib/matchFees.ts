@@ -12,3 +12,5 @@ export const canWithdrawProfit = (amount: number, available: number) =>
 export const withdrawalFee = (amount: number, isAdmin = false) => (amount > 0 && !isAdmin ? Math.ceil(amount * 0.02) : 0);
 /** A withdrawal takes the amount plus its fee from the balance. */
 export const withdrawalTotal = (amount: number, isAdmin = false) => amount + withdrawalFee(amount, isAdmin);
+/** How much a player must deposit to cover a match's stake plus entry fee. */
+export const topUpNeeded = (balance: number, stake: number) => Math.max(0, entryCost(stake) - Math.max(0, balance));

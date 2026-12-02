@@ -35,7 +35,7 @@ const Buy = () => {
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<"deposit" | "withdraw">(searchParams.get("tab") === "withdraw" ? "withdraw" : "deposit");
   const [phone, setPhone] = useState("");
-  const [amount, setAmount] = useState(70);
+  const [amount, setAmount] = useState(() => Number.parseInt(searchParams.get("amount") || "", 10) || 70);
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [withdrawPhone, setWithdrawPhone] = useState("");

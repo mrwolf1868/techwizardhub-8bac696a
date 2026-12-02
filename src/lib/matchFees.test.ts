@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableProfit, canWithdrawProfit, entryCost, entryFee, winnerPayout, withdrawalFee, withdrawalTotal } from "./matchFees";
+import { availableProfit, canWithdrawProfit, entryCost, entryFee, winnerPayout, withdrawalFee, withdrawalTotal, topUpNeeded } from "./matchFees";
 
 describe("match fees", () => {
   it("charges each player 5% of the stake on entry", () => {
@@ -28,5 +28,9 @@ describe("match fees", () => {
   it("charges the admin no withdrawal fee", () => {
     expect(withdrawalFee(500, true)).toBe(0);
     expect(withdrawalTotal(500, true)).toBe(500);
+  });
+  it("recommends the exact top-up for a short balance", () => {
+    expect(topUpNeeded(2, 20)).toBe(19);
+    expect(topUpNeeded(21, 20)).toBe(0);
   });
 });

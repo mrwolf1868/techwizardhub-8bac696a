@@ -23,7 +23,7 @@ export const GAMES: GameInfo[] = [
   { id: "tictactoe", title: "Tic-Tac-Toe", tag: "QUICK MATCH", icon: Hash, text: "Line up three in a row before your opponent. Matches take about a minute." },
   { id: "connect4", title: "Connect Four", tag: "STRATEGY", icon: Columns3, text: "Drop discs into the grid and connect four in a line to win the pot." },
   { id: "quiz", title: "Math Quiz", tag: "BRAIN DUEL", icon: Calculator, text: "Both players get the same 10 sums. Most correct answers wins; the faster player wins a tie." },
-  { id: "cointrade", href: "/trade", title: "Coin Trade", tag: "TWC / KSH MARKET", icon: CandlestickChart, text: "Trade the TECHWOLF coin against the shilling with live charts, stop loss and take profit." },
+  { id: "cointrade", href: "/trade", title: "Coin Trade", tag: "TWC / KSH MARKET", icon: CandlestickChart, text: "Trade the coin against the shilling with live charts, stop loss and take profit." },
 ];
 
 const C4_ART = "......." + "...b..." + "..wbw.." + ".bwwbw.";
@@ -98,7 +98,7 @@ export const ServiceGrid = ({ items, loading }: { items: ServiceItem[]; loading:
           <AssetImage src={SERVICE_IMAGES[i % SERVICE_IMAGES.length]} alt={service.name} loading="lazy" fallback={<div className="service-art" aria-hidden="true"><ArrowRight /></div>} />
           <div>
             <h3>{service.name}</h3>
-            <p>{service.description || "Open this service inside TECHWOLFpro."}</p>
+            <p>{service.description || "Open this service."}</p>
             <Button variant="ghost" className="service-open" aria-label={`Open ${service.name}`}
               onClick={(e) => { e.stopPropagation(); navigate(`/s/${service.slug}`); }}>
               <ArrowRight />
