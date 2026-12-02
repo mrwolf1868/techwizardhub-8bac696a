@@ -20,6 +20,7 @@ const Register = lazy(() => import("./pages/Register.tsx"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword.tsx"));
 const Admin = lazy(() => import("./pages/Admin.tsx"));
 const CoinTrade = lazy(() => import("./pages/CoinTrade.tsx"));
+const DocPlanet = lazy(() => import("./pages/DocPlanet.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 // Each page loads its own code on first visit, so the first screen opens faster.
@@ -49,6 +50,7 @@ const router = createBrowserRouter(
       <Route path="/games/match/:id" element={<Lazy page={GameMatch} />} />
       <Route path="/games/:game" element={<Lazy page={Games} />} />
       <Route path="/trade" element={<Lazy page={CoinTrade} />} />
+      <Route path="/docplanet" element={<Lazy page={DocPlanet} />} />
       <Route path="/services" element={<Lazy page={Services} />} />
       <Route path="/s/:slug" element={<Lazy page={ServiceLauncher} />} />
       <Route path="/buy" element={<Lazy page={Buy} />} />

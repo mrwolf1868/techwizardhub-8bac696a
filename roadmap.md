@@ -7,7 +7,7 @@
 - [x] Match by searching a username; usernames shown in lobby, invites, match screen and chat.
 - [x] Faster loading: each page loads on first visit, popular pages warm up in the background.
 - [x] Voice chat (microphone) during live matches — needs a two-player test.
-- [ ] DocPlanet service page: document editing, bulk generation with the user's own AI model keys, styles/modes from the uploaded PDFs; free.
+- [x] DocPlanet service page (free): create, bulk and editor tabs, 9 AI providers with own keys, 6 modes and 2 styles from the uploaded PDFs; Word/PDF download — signed-in check pending.
 - [ ] More games.
 - [ ] Coin Trade closer to real trading.
 - [ ] Large set of extra admin features.

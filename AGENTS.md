@@ -31,3 +31,4 @@
 - Visual identity is Obsidian & Gold tokens in src/index.css with Sora headings, Manrope body and the BrandMark wolf (also public/favicon.svg), so every page inherits the look from tokens rather than per-page colours.
 - Pages other than Home and Login are lazy-loaded with React.lazy in App.tsx and common ones prefetched after start, so the first screen downloads less code.
 - Match voice chat is peer-to-peer WebRTC; offers/answers/ICE go through the voice_signals table (players of an active match may only signal each other, read only their own), never a public broadcast topic.
+- DocPlanet calls AI providers directly from the browser with the user's own key, held only in page memory (never stored or sent to our backend); generation runs in batches of 10 questions.

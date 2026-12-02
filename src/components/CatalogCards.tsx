@@ -90,9 +90,16 @@ export const GameGrid = () => {
 export const ServiceGrid = ({ items, loading }: { items: ServiceItem[]; loading: boolean }) => {
   const navigate = useNavigate();
   if (loading) return <div className="service-grid" aria-busy="true" aria-label="Services loading">{[0, 1, 2].map((item) => <div key={item} className="service-skeleton" />)}</div>;
-  if (items.length === 0) return <p className="text-sm text-muted-foreground">No services available yet.</p>;
   return (
     <div className="service-grid">
+      <article className="service-tile" onClick={() => navigate("/docplanet")}>
+        <AssetImage src={SERVICE_IMAGES[0]} alt="DocPlanet" loading="lazy" fallback={<div className="service-art" aria-hidden="true"><ArrowRight /></div>} />
+        <div>
+          <h3>DocPlanet</h3>
+          <p>Create, edit and bulk-generate exam-prep documents with any AI model. Free.</p>
+          <Button variant="ghost" className="service-open" aria-label="Open DocPlanet" onClick={(e) => { e.stopPropagation(); navigate("/docplanet"); }}><ArrowRight /></Button>
+        </div>
+      </article>
       {items.map((service, i) => (
         <article className="service-tile" key={service.id} onClick={() => navigate(`/s/${service.slug}`)}>
           <AssetImage src={SERVICE_IMAGES[i % SERVICE_IMAGES.length]} alt={service.name} loading="lazy" fallback={<div className="service-art" aria-hidden="true"><ArrowRight /></div>} />
