@@ -126,6 +126,31 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_user_notes: {
+        Row: {
+          author_id: string
+          created_at: string
+          id: string
+          note: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string
+          created_at?: string
+          id?: string
+          note: string
+          user_id: string
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          id?: string
+          note?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       balance_resets: {
         Row: {
           id: string
@@ -968,7 +993,10 @@ export type Database = {
         Args: { _delta: number; _user_id: string }
         Returns: undefined
       }
+      admin_cancel_coin_order: { Args: { _id: string }; Returns: undefined }
       admin_cancel_match: { Args: { _id: string }; Returns: undefined }
+      admin_cancel_stale_searches: { Args: { _hours: number }; Returns: number }
+      admin_close_coin_position: { Args: { _id: string }; Returns: undefined }
       admin_get_profit_summary: {
         Args: Record<PropertyKey, never>
         Returns: {

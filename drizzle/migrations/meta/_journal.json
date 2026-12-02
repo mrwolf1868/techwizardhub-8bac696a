@@ -190,6 +190,13 @@
       "when": 1796200033634,
       "tag": "0026_coin_open_counts_pending_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796200374639,
+      "tag": "0027_admin_tools_notes_and_trade_controls",
+      "breakpoints": true
     }
   ]
 }
