@@ -4,7 +4,7 @@
 - [x] Tell players with a short balance the exact deposit needed (stake + 5% fee) with a Deposit button.
 - [x] Browser-tab icon from the uploaded crown design.
 - [x] 2% withdrawal fee now covers Mullahc's 2% charge (no longer added to admin wallet).
-- [ ] Match by searching a username; usernames shown to identify accounts.
+- [x] Match by searching a username; usernames shown in lobby, invites, match screen and chat.
 - [ ] Faster section-by-section page loading.
 - [ ] Voice chat (microphone) during matches.
 - [ ] DocPlanet service page: document editing, bulk generation with the user's own AI model keys, styles/modes from the uploaded PDFs; free.

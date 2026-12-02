@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserStore } from "@/store/userStore";
 import { entryCost, entryFee, topUpNeeded } from "@/lib/matchFees";
+import { usePlayerNames } from "@/hooks/usePlayerNames";
 import { toast } from "sonner";
 
 type MatchMode = "open" | "friend" | "challenge";
@@ -51,6 +52,7 @@ const Lobby = ({ game }: { game: GameId }) => {
   const [matches, setMatches] = useState<M[]>([]);
   const [matchesLoaded, setMatchesLoaded] = useState(false);
   const [onlinePlayers, setOnlinePlayers] = useState<string[]>([]);
+  const [searchName, setSearchName] = useState("");
   const [mode, setMode] = useState<LobbyMode>("open");
   const [stake, setStake] = useState("20");
   const [friendCode, setFriendCode] = useState<string | null>(null);
@@ -108,6 +110,7 @@ const Lobby = ({ game }: { game: GameId }) => {
     };
   }, [me]);
 
+  const playerName = usePlayerNames([...onlinePlayers, ...matches.map((x) => x.creator_id)]);
   const amount = Number.parseInt(stake, 10) || 0;
 
   const createMatch = async (matchMode: MatchMode, opponentId?: string) => {
@@ -136,6 +139,14 @@ const Lobby = ({ game }: { game: GameId }) => {
     if (matchMode === "friend") setFriendCode(code);
     if (matchMode === "challenge") toast.success("Invitation sent to the online player");
     nav(`/games/match/${data}`);
+  };
+
+  const challengeByUsername = async () => {
+    const { data, error } = await supabase.rpc("find_player_by_username", { _username: searchName.trim() });
+    if (error) return toast.error("Search failed, try again");
+    const found = data?.[0];
+    if (!found) return toast.error("No player has that username");
+    await createMatch("challenge", found.user_id);
   };
 
   const join = async (match: M) => {
@@ -210,12 +221,16 @@ const Lobby = ({ game }: { game: GameId }) => {
 
           {mode === "online" && (
             <div className="online-players mt-4">
+              <form className="mb-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void challengeByUsername(); }}>
+                <Input aria-label="Search username" placeholder="Search by username" value={searchName} onChange={(e) => setSearchName(e.target.value)} maxLength={20} />
+                <Button type="submit" disabled={busy || locked || !searchName.trim()}>Challenge</Button>
+              </form>
               <h3>Players online <span>{onlinePlayers.length}</span></h3>
               {onlinePlayers.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No other players are online right now. Try the open lobby instead.</p>
               ) : onlinePlayers.map((playerId) => (
                 <div className="online-player-row" key={playerId}>
-                  <span><i aria-hidden="true" /> Player · {playerId.slice(-4).toUpperCase()}</span>
+                  <span><i aria-hidden="true" /> {playerName(playerId)}</span>
                   <Button size="sm" disabled={busy || locked} onClick={() => createMatch("challenge", playerId)}>
                     Invite · KSh {amount}
                   </Button>
@@ -243,6 +258,7 @@ const Lobby = ({ game }: { game: GameId }) => {
             <div key={match.id} className="lobby-row">
               <div>
                 <strong>Stake KSh {match.stake}</strong>
+                <small>{match.creator_id === me ? "You" : playerName(match.creator_id)}</small>
                 <small>
                   Pot KSh {match.stake * 2} · {incoming ? "Invitation for you" : match.status === "waiting" ? match.match_mode === "challenge" ? "Waiting for invited player" : "Waiting for opponent" : "In progress"}
                   {privateCode ? ` · Code ${privateCode}` : ""}

@@ -155,6 +155,13 @@
       "when": 1796198107727,
       "tag": "0021_withdrawal_fee_covers_mullahc",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796198361092,
+      "tag": "0022_player_username_lookup",
+      "breakpoints": true
     }
   ]
 }

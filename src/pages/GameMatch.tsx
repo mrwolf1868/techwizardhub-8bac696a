@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PlayerName } from "@/hooks/usePlayerNames";
 import { Link, useBlocker, useNavigate, useParams } from "react-router-dom";
 import { Chess, Square } from "chess.js";
 import { ArrowLeft, Copy, Flag, Search, Trophy, UserPlus } from "lucide-react";
@@ -207,7 +208,7 @@ const GameMatch = () => {
           <div className="live-match mt-4">
             <div>
               <div className={`player-strip ${m.status === "active" && m.turn === opponentId ? "is-turn" : ""}`}>
-                <span><span className="player-swatch-piece" aria-hidden="true"><DraughtPiece color={oppSwatch === "light" ? "w" : "b"} king={false} /></span><span><strong>Opponent</strong><br /><small>Player {tag(opponentId)}</small></span></span>
+                <span><span className="player-swatch-piece" aria-hidden="true"><DraughtPiece color={oppSwatch === "light" ? "w" : "b"} king={false} /></span><span><strong>Opponent</strong><br /><small><PlayerName id={opponentId} /></small></span></span>
                 {m.status === "active" && m.turn === opponentId && <span className="turn-pill">Thinking…</span>}
               </div>
               {m.game_type === "quiz" ? <QuizBoard match={m} me={me} /> : (
@@ -270,7 +271,7 @@ const GameMatch = () => {
               {playing && (
                 <Button variant="destructive" className="mt-3 w-full" onClick={() => setConfirmOpen(true)}><Flag /> Quit match</Button>
               )}
-              {isPlayer && m.status !== "waiting" && <GameChat room={`match:${m.id}`} title="Match chat" labelFor={() => "Opponent"} />}
+              {isPlayer && m.status !== "waiting" && <GameChat room={`match:${m.id}`} title="Match chat" />}
               {hasRulesHelper(m.game_type) && <RulesHelper game={m.game_type} />}
               {m.status !== "active" && m.status !== "waiting" && (
                 <Button className="mt-3 w-full" onClick={() => navigate(`/games/${m.game_type}`)}>Play again</Button>

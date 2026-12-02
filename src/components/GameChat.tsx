@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { usePlayerNames } from "@/hooks/usePlayerNames";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -62,7 +63,8 @@ export const GameChat = ({ room, title, labelFor }: { room: string; title: strin
     queryClient.setQueryData<ChatRow[]>(key, (old = []) => (old.some((m) => m.id === data.id) ? old : [...old, data as ChatRow]));
   };
 
-  const name = (id: string) => (id === me ? "You" : labelFor ? labelFor(id) : `Player ${id.slice(-4).toUpperCase()}`);
+  const playerName = usePlayerNames(messages.map((m) => m.user_id));
+  const name = (id: string) => (id === me ? "You" : labelFor ? labelFor(id) : playerName(id));
 
   return (
     <section className="game-chat" aria-label={title}>

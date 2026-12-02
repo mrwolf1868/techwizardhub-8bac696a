@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { fallbackName, fetchPlayerNames } from "@/hooks/usePlayerNames";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,13 +30,13 @@ export const MatchInvites = () => {
         if (row.status !== "waiting" || row.creator_id === me) return;
         const forMe = row.match_mode === "challenge" && row.invited_user_id === me;
         if (row.match_mode !== "open" && !forMe) return;
-        toast(forMe ? `Challenge: ${gameName(row.game_type)} for KSh ${row.stake}` : `${gameName(row.game_type)} match available`, {
+        void fetchPlayerNames([row.creator_id]).then((names) => toast(forMe ? `Challenge: ${gameName(row.game_type)} for KSh ${row.stake}` : `${gameName(row.game_type)} match available`, {
           id: `invite-${row.id}`,
-          description: `Player ${row.creator_id.slice(-4).toUpperCase()} wants a match with a stake of KSh ${row.stake}. You pay KSh ${entryCost(row.stake)} only if you join.`,
+          description: `${names[row.creator_id] ?? fallbackName(row.creator_id)} wants a match with a stake of KSh ${row.stake}. You pay KSh ${entryCost(row.stake)} only if you join.`,
           duration: 30_000,
           action: { label: "Join", onClick: () => void join(row) },
           cancel: { label: "View", onClick: () => navigate(`/games/match/${row.id}`) },
-        });
+        }));
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_matches" }, (payload) => {
         const row = payload.new as Row;

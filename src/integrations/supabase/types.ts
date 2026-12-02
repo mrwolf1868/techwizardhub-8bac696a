@@ -1014,6 +1014,13 @@ export type Database = {
         }
         Returns: string
       }
+      find_player_by_username: {
+        Args: { _username: string }
+        Returns: {
+          user_id: string
+          username: string
+        }[]
+      }
       game_charge_entry: {
         Args: { _game: string; _stake: number; _uid: string }
         Returns: undefined
@@ -1085,6 +1092,13 @@ export type Database = {
       payout_reserve_wallet: {
         Args: { _amount: number; _phone: string; _uid: string }
         Returns: string
+      }
+      player_usernames: {
+        Args: { _ids: string[] }
+        Returns: {
+          user_id: string
+          username: string
+        }[]
       }
       quiz_decide: { Args: { _id: string }; Returns: undefined }
       quiz_finalize: { Args: { _id: string }; Returns: undefined }
