@@ -15,7 +15,7 @@
 - Admin game and wallet rules (locked games, stake limits, deposit/withdraw limits, site announcement) live in non-secret admin_settings rows that players can read; database functions and payment functions enforce the same values, the UI only mirrors them.
 - Game chat uses one table keyed by room ("lobby:<game>" or "match:<id>"); a security-definer room-access check decides who reads and posts, so match chat stays private to the two players and admins.
 - Draw the black parts of game pieces as masked backgrounds and cream parts as vector fills, because phone browsers with forced dark mode invert dark vector fills to white.
-- Simple grid games (Tic-Tac-Toe, Connect Four) reuse the match record: the board is a string of "." / "w" (creator, cream) / "b" (opponent, black), and moves go through the same protected move function.
+- Board games beyond chess/draughts (Tic-Tac-Toe, Connect Four, Reversi, Five in a Row, Oware) reuse the match record as a state string ("." / "w" creator / "b" opponent; Oware uses comma-separated pit counts) with rules in supabase/functions/_shared, and the move function may report "loss" so final-count games pay the opponent; adding a game also needs the game_type check, create-match list and canonical_match_start opening state.
 - Only public, non-personal queries (site settings, service catalog) are persisted to localStorage for faster loads; never persist balances, messages or admin data.
 - Keep the account store memory-only and remove the old persisted account cache on startup, because even admin display flags and stale balances must not survive sessions.
 - Validate legal board moves and derive outcomes in the game-move function; only its server role may call the atomic board update and settlement helper.

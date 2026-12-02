@@ -15,7 +15,7 @@ import { ChessPiece, DraughtPiece } from "@/components/GamePieces";
 import { GameChat } from "@/components/GameChat";
 import { RulesHelper } from "@/components/RulesHelper";
 import { QuizBoard } from "@/components/QuizBoard";
-import { C4_COLS, c4Drop, gameName, gridOutcome, hasRulesHelper, tttPlay } from "@/lib/games";
+import { C4_COLS, c4Drop, gameName, gomokuOutcome, gomokuPlay, gridOutcome, hasRulesHelper, owareMoves, owareOutcome, owarePlay, owareRow, parseOware, reversiCanPass, reversiMoves, reversiOutcome, reversiPlay, tttPlay } from "@/lib/games";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserStore } from "@/store/userStore";
 import { applyMove, legalMoves, Move, Side } from "@/lib/draughts";
@@ -93,6 +93,12 @@ const GameMatch = () => {
       void send(next, gridOutcome(m.game_type, next));
       return;
     }
+    if (m.game_type === "reversi" || m.game_type === "gomoku" || m.game_type === "oware") {
+      const next = m.game_type === "reversi" ? reversiPlay(m.state, i, side) : m.game_type === "gomoku" ? gomokuPlay(m.state, i, side) : owarePlay(m.state, i, side);
+      if (!next) return;
+      void send(next, m.game_type === "reversi" ? reversiOutcome(next, side) : m.game_type === "gomoku" ? gomokuOutcome(next) : owareOutcome(next, side));
+      return;
+    }
     if (chess) {
       const p = chess.get(sqName(i));
       if (p && p.color === side) { setSel(i); return; }
@@ -146,6 +152,22 @@ const GameMatch = () => {
 
   const gameTitle = gameName(m.game_type);
   const grid = m.game_type === "tictactoe" || m.game_type === "connect4";
+  const board = m.state || "";
+  const reversiTargets = m.game_type === "reversi" && myTurn ? new Set(reversiMoves(board, side)) : new Set<number>();
+  const mustPass = m.game_type === "reversi" && myTurn && reversiCanPass(board, side);
+  const oware = m.game_type === "oware" ? parseOware(board) : null;
+  const owareLegal = oware && myTurn ? new Set(owareMoves(board, side)) : new Set<number>();
+  const oppSide: Side = side === "w" ? "b" : "w";
+  const discs = (seat: Side) => board.split("").filter((c) => c === seat).length;
+  const score = m.game_type === "reversi" ? { me: discs(side), them: discs(oppSide), unit: "discs" }
+    : oware ? { me: oware.store[side], them: oware.store[oppSide], unit: "seeds" } : null;
+  const pit = (i: number) => (
+    <button key={i} type="button" onClick={() => click(i)} disabled={!owareLegal.has(i)} aria-label={`Pit with ${oware?.pits[i] ?? 0} seeds`}
+      className={`oware-pit ${owareLegal.has(i) ? "is-open" : ""}`}>
+      <span className="oware-seeds" aria-hidden="true">{Array.from({ length: Math.min(oware?.pits[i] ?? 0, 12) }, (_, k) => <i key={k} />)}</span>
+      <strong>{oware?.pits[i] ?? 0}</strong>
+    </button>
+  );
   const viewing = m.status === "waiting" && !isCreator;
   const canJoin = viewing && (m.match_mode === "open" || (m.match_mode === "challenge" && m.invited_user_id === me));
   const cells = Array.from({ length: 64 }, (_, k) => (flip ? 63 - k : k));
@@ -213,8 +235,27 @@ const GameMatch = () => {
                 {m.status === "active" && m.turn === opponentId && <span className="turn-pill">Thinking…</span>}
               </div>
               {m.game_type === "quiz" ? <QuizBoard match={m} me={me} /> : (
-              <div className={`board-frame ${grid ? `grid-frame ${m.game_type}-frame` : ""}`}>
-                {grid ? (
+              <div className={`board-frame ${grid || m.game_type === "reversi" || m.game_type === "gomoku" || oware ? `grid-frame ${m.game_type}-frame` : ""}`}>
+                {oware ? (
+                  <div className="oware-board">
+                    <div className="oware-store"><small>Opponent</small><strong>{oware.store[oppSide]}</strong></div>
+                    <div className="oware-rows">
+                      <div className="oware-row">{[...owareRow(oppSide)].reverse().map(pit)}</div>
+                      <div className="oware-row">{owareRow(side).map(pit)}</div>
+                    </div>
+                    <div className="oware-store"><small>You</small><strong>{oware.store[side]}</strong></div>
+                  </div>
+                ) : m.game_type === "reversi" || m.game_type === "gomoku" ? (
+                  <div className={m.game_type === "reversi" ? "reversi-board" : "gomoku-board"}>
+                    {board.split("").map((c, i) => (
+                      <button key={i} type="button" onClick={() => click(i)} disabled={!myTurn || c !== "." || (m.game_type === "reversi" && !reversiTargets.has(i))}
+                        aria-label={`Row ${Math.floor(i / (m.game_type === "reversi" ? 8 : 15)) + 1}, column ${(i % (m.game_type === "reversi" ? 8 : 15)) + 1}`}
+                        className={`grid-cell ${c === "." && myTurn && (m.game_type === "gomoku" || reversiTargets.has(i)) ? "is-open" : ""}`}>
+                        {c !== "." && <DraughtPiece color={c as "w" | "b"} king={false} />}
+                      </button>
+                    ))}
+                  </div>
+                ) : grid ? (
                   <div className={m.game_type === "tictactoe" ? "ttt-board" : "c4-board"}>
                     {(m.state || "").split("").map((c, i) => (
                       <button key={i} type="button" onClick={() => click(i)} disabled={!myTurn}
@@ -258,7 +299,9 @@ const GameMatch = () => {
                 <h3>{gameTitle}</h3>
                 <div className={`status-line ${won ? "win" : lost ? "lose" : ""}`}>{won && <Trophy className="h-4 w-4" />}{status}</div>
                 {chess?.inCheck() && m.status === "active" && <p className="mt-2 text-sm font-semibold text-lose">Check</p>}
-                {m.status === "active" && <p className="mt-2 text-xs text-muted-foreground">{m.game_type === "quiz" ? "Answer all 10 sums, then submit. Most correct wins; the faster player wins a tie." : m.game_type === "tictactoe" ? "Tap an empty square. Three in a row wins." : m.game_type === "connect4" ? "Tap a column to drop your disc. Four in a line wins." : "Tap one of your pieces, then a highlighted square."}</p>}
+                {score && m.status !== "waiting" && <p className="mt-2 text-sm">You {score.me} · Opponent {score.them} {score.unit}</p>}
+                {mustPass && <Button className="mt-3 w-full" variant="outline" onClick={() => void send(board, "")}>No move available · Pass</Button>}
+                {m.status === "active" && <p className="mt-2 text-xs text-muted-foreground">{m.game_type === "quiz" ? "Answer all 10 sums, then submit. Most correct wins; the faster player wins a tie." : m.game_type === "tictactoe" ? "Tap an empty square. Three in a row wins." : m.game_type === "connect4" ? "Tap a column to drop your disc. Four in a line wins." : m.game_type === "reversi" ? "Tap a highlighted square to trap and flip your opponent's discs." : m.game_type === "gomoku" ? "Tap any empty point. Five in a row wins." : m.game_type === "oware" ? "Tap one of your highlighted pits (bottom row) to sow its seeds." : "Tap one of your pieces, then a highlighted square."}</p>}
               </div>
               <div className="match-card">
                 <h3>Stake and prize</h3>

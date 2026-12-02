@@ -10,6 +10,9 @@ const SUGGESTIONS: Record<RulesGame, string[]> = {
   draughts: ["Do I have to capture?", "How does a piece become a king?", "Can I jump more than once?"],
   tictactoe: ["Who moves first?", "What happens if the board fills up?"],
   connect4: ["Do diagonal lines count?", "What happens if the board fills up?"],
+  reversi: ["What happens if I have no move?", "How is the winner decided?"],
+  gomoku: ["Do six in a row count?", "Who moves first?"],
+  oware: ["When can I capture seeds?", "What if my opponent has no seeds?"],
 };
 
 /** Ask an AI-powered helper about a game's rules. Repeated questions are answered from saved explanations. */

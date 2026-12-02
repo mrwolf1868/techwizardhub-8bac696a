@@ -5,17 +5,20 @@ import { streamText } from "npm:ai";
 import { z } from "npm:zod@3";
 import { createLovableAiGatewayRunIdFetch, getLovableAiGatewayRunId } from "../_shared/run-id.ts";
 
-const GAMES = { chess: "Chess", draughts: "Draughts (checkers)", tictactoe: "Tic-Tac-Toe", connect4: "Connect Four" } as const;
+const GAMES = { chess: "Chess", draughts: "Draughts (checkers)", tictactoe: "Tic-Tac-Toe", connect4: "Connect Four", reversi: "Reversi", gomoku: "Five in a Row", oware: "Oware" } as const;
 const HOUSE_RULES: Record<keyof typeof GAMES, string> = {
   chess: "Standard FIDE chess rules: castling, en passant, promotion, check, checkmate, stalemate and draws apply.",
   draughts: "8x8 board. Men move diagonally forward one square. Captures are mandatory and multi-jumps continue in the same turn. A man reaching the far row becomes a king that moves diagonally in any direction.",
   tictactoe: "3x3 grid, cream moves first; three in a row horizontally, vertically or diagonally wins; a full board with no line is a draw.",
   connect4: "7 columns by 6 rows; pieces drop to the lowest empty spot; four in a row horizontally, vertically or diagonally wins; a full board is a draw.",
+  reversi: "8x8 board starting with four discs in the centre; cream moves first. Place a disc so that it traps a straight line (row, column or diagonal) of opponent discs between it and another of your discs; the trapped discs flip to your colour. A move must flip at least one disc. A player with no move must pass. When neither player can move, the player with more discs wins; equal counts are a draw.",
+  gomoku: "15x15 board; cream moves first; players place one stone per turn on any empty point. Five or more of your stones in an unbroken row horizontally, vertically or diagonally wins. A full board with no five is a draw.",
+  oware: "Oware (Abapa): two rows of six pits with four seeds each; each player owns the row nearest them. On your turn pick one of your non-empty pits and sow its seeds one per pit counter-clockwise, skipping the starting pit if you go all the way round. If the last seed lands in an opponent pit making 2 or 3 seeds, you capture them, and also any directly preceding opponent pits with 2 or 3. A move that would capture every opponent seed is allowed but captures nothing. If your opponent has no seeds you must give them some if you can. The game ends when someone has 25 or more seeds, 24-24 is a draw, the next player cannot move, or after 200 moves; remaining seeds go to the owner of each row. Most seeds wins.",
 };
 const SITE_RULES = "On this site players stake money. When an opponent joins, each player pays the stake plus a 5% entry fee. The winner receives both stakes. A draw refunds both stakes (entry fees are kept). Quitting an active match gives both stakes to the opponent. Searching for a match is free until someone joins.";
 
 const Body = z.object({
-  game: z.enum(["chess", "draughts", "tictactoe", "connect4"]),
+  game: z.enum(["chess", "draughts", "tictactoe", "connect4", "reversi", "gomoku", "oware"]),
   question: z.string().trim().min(3).max(300),
 });
 
@@ -65,7 +68,7 @@ Deno.serve(async (req) => {
   let failure: { status: number; message: string } | null = null;
   const result = streamText({
     model: provider.responses("openai/gpt-6-astra"),
-    system: `You explain the rules of ${GAMES[game]} to players of the TECHWOLFpro games site. ${HOUSE_RULES[game]} ${SITE_RULES}
+    system: `You explain the rules of ${GAMES[game]} to players of this games site. ${HOUSE_RULES[game]} ${SITE_RULES}
 Answer only questions about the rules, moves, scoring, winning, draws, or how matches and stakes work for ${GAMES[game]} on this site. If the question is about something else, say briefly that you can only help with ${GAMES[game]} rules.
 Be clear and friendly. Use short paragraphs or a few bullet points, under 180 words. Plain text, no markdown headings.`,
     messages: [{ role: "user", content: question }],

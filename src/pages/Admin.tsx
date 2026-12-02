@@ -1,3 +1,4 @@
+import { GAME_IDS, gameName } from "@/lib/games";
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { AnnouncementCard, ChatModerationPanel, GamesPanel, WalletLimitsCard } from "@/components/admin/GameControls";
@@ -426,7 +427,7 @@ const Dashboard = ({
 /* ---------- Matches ---------- */
 const MatchesPanel = ({ matches, profiles, onChange }: { matches: Match[]; profiles: Profile[]; onChange: () => void }) => {
   const [filter, setFilter] = useState<"all" | "waiting" | "active" | "finished" | "cancelled">("all");
-  const [game, setGame] = useState<"all" | "chess" | "draughts">("all");
+  const [game, setGame] = useState<string>("all");
   const [busy, setBusy] = useState<string | null>(null);
   const phone = (id: string | null) => (id ? profiles.find((p) => p.user_id === id)?.phone || id.slice(0, 8) : "—");
   const rows = matches.filter((m) => (filter === "all" || m.status === filter) && (game === "all" || m.game_type === game));
@@ -455,8 +456,8 @@ const MatchesPanel = ({ matches, profiles, onChange }: { matches: Match[]; profi
           <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} onClick={() => setFilter(f)} className="capitalize">{f}</Button>
         ))}
         <span className="mx-1 h-5 w-px bg-border" />
-        {(["all", "chess", "draughts"] as const).map((g) => (
-          <Button key={g} size="sm" variant={game === g ? "secondary" : "ghost"} onClick={() => setGame(g)} className="capitalize">{g === "draughts" ? "Draft" : g}</Button>
+        {["all", ...GAME_IDS].map((g) => (
+          <Button key={g} size="sm" variant={game === g ? "secondary" : "ghost"} onClick={() => setGame(g)} >{g === "all" ? "All" : g === "draughts" ? "Draft" : gameName(g)}</Button>
         ))}
         <Button size="sm" variant="ghost" className="ml-auto" onClick={exportCsv}><Download className="mr-1 h-4 w-4" />Export</Button>
       </div>
@@ -472,7 +473,7 @@ const MatchesPanel = ({ matches, profiles, onChange }: { matches: Match[]; profi
             {rows.length === 0 && <TableRow><TableCell colSpan={8} className="text-center text-sm text-muted-foreground">No matches</TableCell></TableRow>}
             {rows.map((m) => (
               <TableRow key={m.id}>
-                <TableCell className="text-xs font-bold">{m.game_type === "draughts" ? "Draft" : "Chess"}</TableCell>
+                <TableCell className="text-xs font-bold">{m.game_type === "draughts" ? "Draft" : gameName(m.game_type)}</TableCell>
                 <TableCell className="text-xs capitalize">{m.status}{m.status === "waiting" && m.match_mode !== "open" ? ` · ${m.match_mode === "challenge" ? "invited" : "private"}` : ""}</TableCell>
                 <TableCell className="text-xs">{ksh(m.stake)}</TableCell>
                 <TableCell className="text-xs">{ksh(m.house_fee)}</TableCell>

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Calculator, CandlestickChart, CircleDot, Columns3, Crown, Hash, Lock, type LucideIcon } from "lucide-react";
+import { ArrowRight, Calculator, CandlestickChart, CircleDot, Columns3, Crown, Grid3x3, Hash, Lock, Disc3, Sprout, type LucideIcon } from "lucide-react";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { DraughtPiece } from "@/components/GamePieces";
 import type { GameId } from "@/lib/games";
@@ -22,11 +22,15 @@ export const GAMES: GameInfo[] = [
   { id: "chess", title: "Chess", tag: "ONLINE CHESS", image: chessImage.url, icon: Crown, text: "Enter the board, find an opponent and play a competitive game." },
   { id: "tictactoe", title: "Tic-Tac-Toe", tag: "QUICK MATCH", icon: Hash, text: "Line up three in a row before your opponent. Matches take about a minute." },
   { id: "connect4", title: "Connect Four", tag: "STRATEGY", icon: Columns3, text: "Drop discs into the grid and connect four in a line to win the pot." },
+  { id: "reversi", title: "Reversi", tag: "CLASSIC STRATEGY", icon: Disc3, text: "Trap your opponent's discs to flip them. The most discs when the board locks wins." },
+  { id: "gomoku", title: "Five in a Row", tag: "15 × 15 BOARD", icon: Grid3x3, text: "Place stones in turn and be first to line up five on the big board." },
+  { id: "oware", title: "Oware", tag: "AFRICAN SEED GAME", icon: Sprout, text: "Sow seeds around the board and capture pits of two or three. Most seeds wins." },
   { id: "quiz", title: "Math Quiz", tag: "BRAIN DUEL", icon: Calculator, text: "Both players get the same 10 sums. Most correct answers wins; the faster player wins a tie." },
   { id: "cointrade", href: "/trade", title: "Coin Trade", tag: "TWC / KSH MARKET", icon: CandlestickChart, text: "Trade the coin against the shilling with live charts, stop loss and take profit." },
 ];
 
 const C4_ART = "......." + "...b..." + "..wbw.." + ".bwwbw.";
+const REVERSI_ART = "......" + "..wb.." + ".wwbb." + "..bw.." + "...w.." + "......";
 
 /** Board illustration for games without a photo. */
 export const GameArt = ({ game, className = "" }: { game: GameInfo; className?: string }) => {
@@ -37,6 +41,8 @@ export const GameArt = ({ game, className = "" }: { game: GameInfo; className?: 
         <div className="art-ttt">{"wb.bw..bw".split("").map((c, i) => <span key={i}>{c !== "." && <DraughtPiece color={c as "w" | "b"} king={false} />}</span>)}</div>
       ) : game.id === "connect4" ? (
         <div className="art-c4">{C4_ART.split("").map((c, i) => <span key={i}>{c !== "." && <DraughtPiece color={c as "w" | "b"} king={false} />}</span>)}</div>
+      ) : game.id === "reversi" ? (
+        <div className="art-reversi">{REVERSI_ART.split("").map((c, i) => <span key={i}>{c !== "." && <DraughtPiece color={c as "w" | "b"} king={false} />}</span>)}</div>
       ) : <Icon />}
     </div>
   );
