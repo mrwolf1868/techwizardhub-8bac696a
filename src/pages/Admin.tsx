@@ -1,6 +1,7 @@
 import { GAME_IDS, gameName } from "@/lib/games";
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { HealthPanel, InsightsPanel, LedgerPanel, PlayerPanel, TradingPanel } from "@/components/admin/InsightsPanels";
 import { AnnouncementCard, ChatModerationPanel, GamesPanel, WalletLimitsCard } from "@/components/admin/GameControls";
 import { useUserStore } from "@/store/userStore";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +33,11 @@ import {
   Gamepad2,
   MessageCircle,
   ArrowLeft,
+  BarChart3,
+  CandlestickChart,
+  HeartPulse,
+  Receipt,
+  UserSearch,
 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
@@ -53,6 +59,7 @@ import { csvCell } from "@/lib/csv";
 type Profile = {
   user_id: string;
   phone: string;
+  username?: string | null;
   email: string | null;
   coins: number;
   games_played: number;
@@ -95,6 +102,7 @@ type ProfitWithdrawal = { id: string; created_by: string; phone: string; amount:
 
 type MpesaTx = {
   id: string;
+  user_id?: string | null;
   phone: string;
   amount: number;
   status: string;
@@ -104,6 +112,11 @@ type MpesaTx = {
 
 type Section =
   | "dashboard"
+  | "insights"
+  | "player"
+  | "trading"
+  | "ledger"
+  | "health"
   | "users"
   | "matches"
   | "games"
@@ -137,6 +150,7 @@ const Admin = () => {
     return () => { mounted = false; };
   }, [syncFromSupabase]);
   const [section, setSection] = useState<Section>("dashboard");
+  const [playerId, setPlayerId] = useState<string | null>(null);
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -157,7 +171,7 @@ const Admin = () => {
       supabase.from("game_matches").select("id, game_type, stake, status, creator_id, opponent_id, invited_user_id, match_mode, winner_id, house_fee, created_at, updated_at").order("created_at", { ascending: false }).limit(500),
       supabase.from("transactions").select("amount, created_at").eq("type", "house_fee").order("created_at", { ascending: false }).limit(5000),
       supabase.from("activity_logs").select("*").order("created_at", { ascending: false }).limit(200),
-      supabase.from("mpesa_transactions").select("id, phone, amount, status, mpesa_receipt, created_at").order("created_at", { ascending: false }).limit(100),
+      supabase.from("mpesa_transactions").select("id, user_id, phone, amount, status, mpesa_receipt, created_at").order("created_at", { ascending: false }).limit(1000),
       supabase.from("admin_settings").select("key, value"),
       supabase.from("wallet_withdrawals").select("id,user_id,phone,amount,fee,status,created_at,processed_at").order("created_at", { ascending: false }).limit(200),
       supabase.rpc("admin_get_profit_summary"),
@@ -228,7 +242,12 @@ const Admin = () => {
 
   const navItems: Array<{ key: Section; label: string; icon: React.ElementType }> = [
     { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { key: "insights", label: "Insights", icon: BarChart3 },
     { key: "users", label: "Users", icon: UsersIcon },
+    { key: "player", label: "Player profile", icon: UserSearch },
+    { key: "trading", label: "Coin Trade", icon: CandlestickChart },
+    { key: "ledger", label: "Transactions", icon: Receipt },
+    { key: "health", label: "Health", icon: HeartPulse },
     { key: "matches", label: "Matches", icon: Swords },
     { key: "games", label: "Games", icon: Gamepad2 },
     { key: "chat", label: "Game chat", icon: MessageCircle },
@@ -328,8 +347,13 @@ const Admin = () => {
           )}
           {section === "matches" && <MatchesPanel matches={matches} profiles={profiles} onChange={load} />}
           {section === "users" && (
-            <UsersPanel profiles={profiles} onChange={load} />
+            <UsersPanel profiles={profiles} onChange={load} onOpen={(id) => { setPlayerId(id); setSection("player"); }} />
           )}
+          {section === "insights" && <InsightsPanel profiles={profiles} matches={matches} fees={fees} deposits={mpesa} withdrawals={walletWithdrawals} />}
+          {section === "player" && <PlayerPanel profiles={profiles} matches={matches} playerId={playerId} onPick={setPlayerId} />}
+          {section === "trading" && <TradingPanel profiles={profiles} />}
+          {section === "ledger" && <LedgerPanel profiles={profiles} />}
+          {section === "health" && <HealthPanel profiles={profiles} matches={matches} deposits={mpesa} withdrawals={walletWithdrawals} onChange={load} />}
           {section === "messages" && <MessagesPanel profiles={profiles} />}
           {section === "activity" && <ActivityPanel logs={activity} profiles={profiles} />}
           {section === "payments" && <PaymentsPanel mpesa={mpesa} />}
@@ -516,10 +540,10 @@ const StatCard = ({
 };
 
 /* ---------- Users ---------- */
-const UsersPanel = ({ profiles, onChange }: { profiles: Profile[]; onChange: () => void }) => {
+const UsersPanel = ({ profiles, onChange, onOpen }: { profiles: Profile[]; onChange: () => void; onOpen: (id: string) => void }) => {
   const [q, setQ] = useState("");
   const filtered = profiles.filter((p) =>
-    !q || p.phone.includes(q) || (p.email || "").toLowerCase().includes(q.toLowerCase())
+    !q || p.phone.includes(q) || (p.email || "").toLowerCase().includes(q.toLowerCase()) || (p.username || "").toLowerCase().includes(q.toLowerCase())
   );
 
   const adjustCoins = async (uid: string, delta: number) => {
@@ -555,7 +579,7 @@ const UsersPanel = ({ profiles, onChange }: { profiles: Profile[]; onChange: () 
     <Card className="bg-gradient-card p-4">
       <div className="relative mb-3">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search phone / email / ref" className="pl-9" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search username / phone / email" className="pl-9" />
       </div>
       <div className="max-h-[600px] overflow-auto">
         <Table>
@@ -597,6 +621,7 @@ const UsersPanel = ({ profiles, onChange }: { profiles: Profile[]; onChange: () 
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
+                    <Button size="sm" variant="outline" onClick={() => onOpen(p.user_id)}>View</Button>
                     <Button size="sm" variant="outline" onClick={() => setEditing({ uid: p.user_id, value: String(p.coins) })}>Edit balance</Button>
                     <Button size="sm" variant="secondary" onClick={() => adjustCoins(p.user_id, 100)}>+100</Button>
                     <Button size="sm" variant="secondary" onClick={() => adjustCoins(p.user_id, -100)}>-100</Button>

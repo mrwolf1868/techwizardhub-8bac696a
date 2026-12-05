@@ -10,7 +10,8 @@
 - [x] DocPlanet service page (free): create, bulk and editor tabs, 9 AI providers with own keys, 6 modes and 2 styles from the uploaded PDFs; Word/PDF download — signed-in check pending.
 - [x] More games: Reversi, Five in a Row and Oware (rules checked on the server; two-player test pending).
 - [x] Coin Trade closer to real trading: Buy/Sell Limit and Stop orders, free margin and margin level, risk preview at SL/TP, Close all, live price ticks.
-- [ ] Large set of extra admin features.
+- [x] Extra admin features: Insights (earnings, players, matches, charts, leaderboard, CSV), Player profile with private notes and full history, Coin Trade control (close trades, cancel orders), Transactions browser, Health checks with old-search clean-up, username search and View in Users.
+- [ ] Signed-in check of the new admin pages — needs an admin session (test sign-in fails).
 ## Premium redesign and security
 - [x] Remove rocket badges, refresh screen styling, and repair missing catalog/banner media.
 - [x] Restrict data access, remove frontend credential reads, secure admin entry, and retain server-only STK payments.
